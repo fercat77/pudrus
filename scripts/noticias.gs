@@ -1,7 +1,7 @@
 /**
  * PUDRUS.XYZ — NoticIAs (Google Apps Script)
  * ===========================================
- * Lives inside a Google Sheet (Extensions → Apps Script). Three times a day (7, 13 and 20 h) it:
+ * Lives inside a Google Sheet (Extensions → Apps Script). Once a day (8 h) it:
  *
  *   1. reads the RSS feeds listed in the «Fuentes» tab: two sides, «cultura» (technology, video games,
  *      science, art) and «mundo» (international news: geopolitics, wars, migration, the global economy),
@@ -24,8 +24,8 @@
  *   1. Paste this file into Apps Script and save.
  *   2. Project Settings → Script Properties → add ANTHROPIC_API_KEY (your key from
  *      console.anthropic.com). No secret lives in this file.
- *   3. Project Settings → Time zone: (GMT-03:00) Buenos Aires, so the runs land at 7, 13 and 20 h.
- *      Run preparar() once and accept the permissions: it creates the tabs and the three daily triggers.
+ *   3. Project Settings → Time zone: (GMT-03:00) Buenos Aires, so the run lands at 8 h.
+ *      Run preparar() once and accept the permissions: it creates the tabs and the daily trigger.
  *   4. Deploy → New deployment → Web app, execute as «Me», access «Anyone».
  *      Paste the /exec URL in noticias/index.html (data-src).
  */
@@ -34,7 +34,7 @@ const CONFIG = {
   model: 'claude-haiku-5-5',
   apiVersion: '2026-10-21',
   userAgent: 'NoticIAs-bot/1.0 (+https://pudrus.xyz/noticias/)',
-  horas: [7, 13, 20],      // the daily runs (script time zone)
+  horas: [8],              // the daily runs (script time zone) — once a day since 2026-11-28: fewer credits, and the news didn't change that fast
   ventanaHoras: 36,        // «mundo» notes older than this are dropped…
   culturaDias: 5,          // …«cultura» ones last longer: those sites publish fewer a day
   agruparHoras: 30,        // loose notes this recent can still join a story
@@ -140,6 +140,7 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu('NoticIAs')
     .addItem('Actualizar ahora', 'actualizar')
     .addItem('Publicar cambios en la página', 'limpiarCache')
+    .addItem('Cambiar el horario (CONFIG.horas)', 'programar')
     .addSeparator()
     .addItem('Preparar (primera vez o después de actualizar el script)', 'preparar')
     .addToUi();
@@ -169,11 +170,16 @@ function preparar() {
   h.getRange(2, COLS_HIST.indexOf('estado') + 1, h.getMaxRows() - 1, 1).setDataValidation(regla);
   h.setColumnWidth(COLS_HIST.indexOf('titulo') + 1, 360);
   h.setColumnWidth(COLS_HIST.indexOf('resumen') + 1, 480);
-  ScriptApp.getProjectTriggers().filter(t => ['actualizar', 'continuar'].indexOf(t.getHandlerFunction()) >= 0).forEach(t => ScriptApp.deleteTrigger(t));
-  CONFIG.horas.forEach(hr => ScriptApp.newTrigger('actualizar').timeBased().atHour(hr).everyDays(1).create());
+  programar();
   if (!PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY')) {
     SpreadsheetApp.getUi().alert('Falta la clave: Configuración del proyecto → Propiedades del script → ANTHROPIC_API_KEY.');
   }
+}
+
+/** Replaces the daily triggers with the hours in CONFIG.horas (only that: the tabs and sources are left alone). */
+function programar() {
+  ScriptApp.getProjectTriggers().filter(t => ['actualizar', 'continuar'].indexOf(t.getHandlerFunction()) >= 0).forEach(t => ScriptApp.deleteTrigger(t));
+  CONFIG.horas.forEach(hr => ScriptApp.newTrigger('actualizar').timeBased().atHour(hr).nearMinute(0).everyDays(1).create());
 }
 
 /** Simple trigger: a hand edit of the text marks the story so the script keeps it; any edit refreshes the page. */
