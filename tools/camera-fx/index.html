@@ -650,16 +650,27 @@
   });
 
   /* ── Photo & video ──────────────────────────────────── */
-  async function deliver(blob, name, okMsg) {
-    const file = new File([blob], name, { type: blob.type });
-    if (window.matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file] }); status(okMsg); return; }
-      catch (err) { if (err.name === 'AbortError') { status(''); return; } }
-    }
+  // the photo or video goes straight to the downloads; then, for a few seconds, a «Share» chip offers the system sheet
+  let shareFileNow = null, chipTimer = 0;
+  const shareChip = el('button', { type: 'button', class: 'ts-sharechip', hidden: true }, [
+    el('span', { 'aria-hidden': 'true', text: '↗ ' }), el('span', { 'data-i18n': 'shell.share', text: t('shell.share', 'Share') })]);
+  shareChip.addEventListener('click', async () => {
+    const file = shareFileNow; if (!file) return;
+    shareChip.hidden = true; clearTimeout(chipTimer);
+    try { await navigator.share({ files: [file], title: 'PUDRUS', text: 'pudrus.xyz' }); }
+    catch (err) { if (err.name !== 'AbortError') status(t('shell.shareError', 'Could not share — use Save')); }
+  });
+  stage.appendChild(shareChip);
+  function deliver(blob, name, okMsg) {
     const a = document.createElement('a');
-    a.download = name; a.href = URL.createObjectURL(blob); a.click();
+    a.download = name; a.href = URL.createObjectURL(blob); document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 15000);
     status(okMsg);
+    const file = new File([blob], name, { type: blob.type });
+    let ok = false; try { ok = !!(navigator.share && navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) { /* no sharing */ }
+    if (!ok) return;
+    shareFileNow = file; shareChip.hidden = false; clearTimeout(chipTimer);
+    chipTimer = setTimeout(() => { shareChip.hidden = true; shareFileNow = null; }, 9000);
   }
   shotBtn.addEventListener('click', () => {
     if (!state.source) return;

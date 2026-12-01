@@ -110,6 +110,15 @@
   opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
 }
 .ts-status.is-on { opacity: 1; transform: translate(-50%, 0); }
+.ts-sharechip {
+  position: absolute; bottom: 48px; left: 50%; transform: translateX(-50%);
+  padding: 8px 16px; border-radius: 999px; border: 1px solid var(--c1);
+  background: rgba(var(--bg-rgb),0.9); color: var(--c1); font: inherit; font-size: 13px; cursor: pointer;
+  animation: tsChipIn .2s ease-out;
+}
+.ts-sharechip[hidden] { display: none; }
+.ts-sharechip:focus-visible { outline: 2px solid var(--c1); outline-offset: 2px; }
+@keyframes tsChipIn { from { opacity: 0; transform: translate(-50%, 6px); } }
 
 /* ── Side panel ── */
 .ts-side {

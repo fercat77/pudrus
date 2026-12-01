@@ -9,7 +9,7 @@
  *   - side-by-side compare with a draggable divider
  *   - undo / redo, settings remembered per tool (localStorage), keyboard shortcuts
  *   - presets, randomize (seeded, so effects stay put while you tweak), reset
- *   - save (native share sheet on phones, download on desktop)
+ *   - save (straight to a download, everywhere) and share (the system share sheet, where the browser can share files)
  *   - "Send to…" any other tool (image handed over through sessionStorage)
  *   - generator mode (no input image, output format picker, optional animation)
  *
@@ -333,7 +333,9 @@
     const playBtn = cfg.animated ? btn('▶', 'shell.play', 'Play') : null;
     const seedBtn = gen && !cfg.animated ? btn('✦', 'shell.newSeed', 'New') : null;
     const saveBtn = btn('⤓', 'shell.save', 'Save', { primary: true });
-    const barBtns = [loadBtn, randBtn, cmpBtn, playBtn, seedBtn, saveBtn].filter(Boolean);
+    const canShareFiles = (() => { try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files: [new File([new Uint8Array(1)], 'x.png', { type: 'image/png' })] })); } catch (e) { return false; } })();
+    const shareBtn = canShareFiles ? btn('↗', 'shell.share', 'Share') : null;
+    const barBtns = [loadBtn, randBtn, cmpBtn, playBtn, seedBtn, shareBtn, saveBtn].filter(Boolean);
     const bar = el('div', { class: 'ts-bar', style: `grid-template-columns: repeat(${barBtns.length}, 1fr)` }, barBtns);
 
     const side = el('aside', { class: 'ts-side' }, [
@@ -415,7 +417,7 @@
     }
 
     function setDisabled(d) {
-      [randBtn, cmpBtn, saveBtn].forEach(b => { if (b) b.disabled = d; });
+      [randBtn, cmpBtn, saveBtn, shareBtn].forEach(b => { if (b) b.disabled = d; });
       stage.classList.toggle('has-history', !d);
     }
 
@@ -650,7 +652,7 @@
         if (!wasPlaying) setPlaying(false);
         const type = rec.mimeType || 'video/webm';
         const blob = new Blob(chunks, { type });
-        deliver(blob, `pudrus_${cfg.id}_${Date.now()}.${type.includes('mp4') ? 'mp4' : 'webm'}`, t('shell.videoSaved', 'Video saved'));
+        download(blob, `pudrus_${cfg.id}_${Date.now()}.${type.includes('mp4') ? 'mp4' : 'webm'}`); status(t('shell.videoSaved', 'Video saved'));
       };
       status(t('shell.recording', 'Recording 5 seconds…'));
       if (!state.playing) setPlaying(true);
@@ -702,22 +704,16 @@
       return c;
     }
 
-    async function deliver(blob, name, okMsg) {
-      const file = new File([blob], name, { type: blob.type });
-      const touch = window.matchMedia('(pointer: coarse)').matches;
-      if (touch && navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file] }); status(okMsg); return; }
-        catch (err) { if (err.name === 'AbortError') { status(''); return; } }
-      }
+    function download(blob, name) {
       const a = document.createElement('a');
       a.download = name;
       a.href = URL.createObjectURL(blob);
-      a.click();
+      document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-      status(okMsg);
     }
 
-    saveBtn.addEventListener('click', () => {
+    // renders at full resolution, then hands the PNG to `use` (save: a download at once · share: the system share sheet)
+    function exportImage(use) {
       if (!state.src) return;
       status(t('shell.exporting', 'Rendering full resolution…'));
       setDisabled(true);
@@ -728,9 +724,30 @@
         out.toBlob(blob => {
           setDisabled(false);
           if (!blob) { status(t('shell.exportError', 'Could not render, try a smaller image')); return; }   // the browser refused a canvas that big
-          deliver(blob, `pudrus_${cfg.id}_${Date.now()}.png`, t('shell.savedSize', 'Saved {w} × {h}px', { w: out.width, h: out.height }));
+          use(blob, `pudrus_${cfg.id}_${Date.now()}.png`, out);
         }, 'image/png');
       }, 30);
+    }
+
+    saveBtn.addEventListener('click', () => exportImage((blob, name, out) => {
+      download(blob, name);
+      status(t('shell.savedSize', 'Saved {w} × {h}px', { w: out.width, h: out.height }));
+    }));
+
+    // share: the system sheet (WhatsApp, Instagram, Drive…). A long render can spend the tap's permission:
+    // then the image waits, made, and the next tap shares it.
+    let pendingShare = null;
+    async function shareFile(file) {
+      try { await navigator.share({ files: [file], title: 'PUDRUS', text: 'pudrus.xyz' }); status(''); }
+      catch (err) {
+        if (err.name === 'AbortError') { status(''); return; }
+        if (err.name === 'NotAllowedError' && !pendingShare) { pendingShare = file; status(t('shell.shareReady', 'Ready — tap Share again')); return; }
+        status(t('shell.shareError', 'Could not share — use Save'));
+      }
+    }
+    if (shareBtn) shareBtn.addEventListener('click', () => {
+      if (pendingShare) { const f = pendingShare; pendingShare = null; shareFile(f); return; }
+      exportImage(blob => shareFile(new File([blob], `pudrus_${cfg.id}_${Date.now()}.png`, { type: 'image/png' })));
     });
 
     function sendTo(dir) {
