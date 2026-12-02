@@ -117,7 +117,7 @@
     o3.append(el('b', '', tr('📱 Un solo aparato', '📱 One device')), el('span', '', tr('Se pasan el celular por turnos: el mismo tablero para todos. No hace falta internet.', 'Pass the phone around in turns: the same board for everyone. No internet needed.')), btn(tr('Jugar por turnos', 'Play in turns'), '', () => localSetup()));
     opts.append(o1, o2, o3);
     b.append(opts);
-    b.append(el('p', 'jg-dnote', tr('Juegos del duelo: Intruso, Interferencia, Qué sigue, Destellos, Eco, Circuito y Recorrido, y en las salas también Trazos (dibujar y adivinar). Gana el mejor resultado de cada ronda (3, 2 y 1 puntos); si empatan, el más rápido.', 'Duel games: Odd one out, Interference, What’s next, Flashes, Echo, Circuit and Path, and in rooms also Trazos (draw and guess). The best result of each round wins (3, 2 and 1 points); on a tie, the fastest.')));
+    b.append(el('p', 'jg-dnote', tr('Rondas de juegos cortos (y Trazos en las salas). Cada ronda da 3, 2 y 1 puntos; si empatan, gana el más rápido.', 'Rounds of short games (plus Trazos in rooms). Each round gives 3, 2 and 1 points; on a tie, the fastest wins.')));
     if (code) ci.focus(); else if (!nm.value) nm.focus();
   }
   function needName() {

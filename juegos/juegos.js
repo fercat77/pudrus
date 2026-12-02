@@ -77,8 +77,8 @@
   const GAMES = [];
 
   /* ── CIRCUITO: rotate the tiles until the current reaches every one ── */
-  GAMES.push({ id: 'circuito', title: tr('Circuito', 'Circuit'), tag: tr('Lógica', 'Logic'), desc: tr('Girá las piezas hasta que la corriente verde llegue a todas, sin cables sueltos.', 'Turn the pieces until the green current reaches all of them, with no loose wires.'),
-    how: tr('Tocá una pieza para girarla. La corriente sale del círculo del centro: el circuito está completo cuando todo se ilumina y no queda ninguna punta suelta. Tres tableros cada vez más grandes; cuenta el tiempo total. Teclado: flechas para moverte, Espacio para girar.', 'Tap a piece to turn it. The current comes out of the circle in the middle: the circuit is complete when everything lights up and no end is left loose. Three boards, each one bigger; the total time counts. Keyboard: arrows to move, Space to turn.'),
+  GAMES.push({ id: 'circuito', title: tr('Circuito', 'Circuit'), tag: tr('Lógica', 'Logic'), desc: tr('Girá las piezas hasta iluminar todo el circuito.', 'Rotate the pieces until the whole circuit lights up.'),
+    how: tr('Tocá las piezas para girarlas hasta que todo se ilumine, sin puntas sueltas.\n• Tres tableros; cuenta el tiempo total.\n• Teclado: flechas y Espacio.', 'Tap the pieces to rotate them until everything lights up, with no loose ends.\n• Three boards; the total time counts.\n• Keyboard: arrows and Space.'),
     better: 'low', fmt: s => mmss(s),
     start(ctx) {
       const SIZES = [4, 5, 6];
@@ -173,8 +173,8 @@
     } });
 
   /* ── QUÉ SIGUE: find the hidden rule of the series ── */
-  GAMES.push({ id: 'quesigue', title: tr('Qué sigue', 'What’s next'), tag: tr('Lógica', 'Logic'), desc: tr('Una serie de figuras con una regla oculta. Elegí la que sigue antes de que se acabe el tiempo.', 'A series of shapes with a hidden rule. Pick the next one before time runs out.'),
-    how: tr('Mirá cómo cambian las figuras de una a otra (lados, giro, puntos, relleno, color…) y elegí la quinta. Diez rondas: las primeras cambian una sola cosa, las últimas hasta tres a la vez. Responder rápido suma más. Teclado: 1 a 4.', 'Watch how the shapes change from one to the next (sides, turn, dots, fill, colour…) and pick the fifth. Ten rounds: the first ones change one thing only, the last ones up to three at once. Answering fast scores more. Keyboard: 1 to 4.'),
+  GAMES.push({ id: 'quesigue', title: tr('Qué sigue', 'What’s next'), tag: tr('Lógica', 'Logic'), desc: tr('Descubrí la regla y elegí la figura que sigue.', 'Find the rule and pick the shape that comes next.'),
+    how: tr('Mirá cómo cambian las figuras y elegí la que sigue.\n• Diez rondas, cada vez más difíciles.\n• Más rápido, más puntos. Teclado: 1 a 4.', 'Watch how the shapes change and pick the next one.\n• Ten rounds, harder each time.\n• Faster answers score more. Keyboard: 1 to 4.'),
     better: 'high', fmt: s => String(s),
     start(ctx) {
       const COLS = [C.g, C.c, C.m, C.y];
@@ -260,8 +260,8 @@
     } });
 
   /* ── ECO: repeat the sequence of lights and sounds ── */
-  GAMES.push({ id: 'eco', title: tr('Eco', 'Echo'), tag: tr('Memoria', 'Memory'), desc: tr('Una secuencia de luces y sonidos que crece una nota por vez. ¿Hasta dónde llegás?', 'A sequence of lights and sounds that grows one note at a time. How far can you go?'),
-    how: tr('Mirá y escuchá la secuencia, después repetila tocando los cuadros en el mismo orden. Cada ronda suma una nota y va un poco más rápido. Un error termina la partida. Teclado: 1, 2, 3, 4.', 'Watch and listen to the sequence, then repeat it by tapping the squares in the same order. Each round adds a note and goes a little faster. One mistake ends the game. Keyboard: 1, 2, 3, 4.'),
+  GAMES.push({ id: 'eco', title: tr('Eco', 'Echo'), tag: tr('Memoria', 'Memory'), desc: tr('Repetí la secuencia de luces y sonidos. ¿Hasta dónde llegás?', 'Repeat the sequence of lights and sounds. How far can you go?'),
+    how: tr('Mirá la secuencia y repetila en el mismo orden.\n• Cada ronda suma una nota. Un error y se termina.\n• Teclado: 1 a 4.', 'Watch the sequence and repeat it in the same order.\n• Each round adds a note. One mistake and it’s over.\n• Keyboard: 1 to 4.'),
     better: 'high', fmt: s => String(s),
     start(ctx) {
       const PADS = [[C.g, 262], [C.c, 330], [C.m, 392], [C.y, 523]];
@@ -302,8 +302,8 @@
     } });
 
   /* ── INTERFERENCIA: answer the ink, not the word (and sometimes the other way round) ── */
-  GAMES.push({ id: 'interferencia', title: tr('Interferencia', 'Interference'), tag: tr('Atención', 'Attention'), desc: tr('La palabra dice un color y está pintada de otro. Respondé rápido lo que pide la consigna.', 'The word says one colour and is painted in another. Answer what the rule asks, fast.'),
-    how: tr('Con la consigna TINTA, tocá el color con el que está pintada la palabra. Con PALABRA, el color que la palabra dice. La consigna cambia sin aviso. 40 segundos: cada acierto suma, cada error resta. Teclado: 1 a 4.', 'With the rule INK, tap the colour the word is painted in. With WORD, the colour the word says. The rule changes without warning. 40 seconds: each right answer adds, each mistake takes away. Keyboard: 1 to 4.'),
+  GAMES.push({ id: 'interferencia', title: tr('Interferencia', 'Interference'), tag: tr('Atención', 'Attention'), desc: tr('La palabra dice un color y está pintada de otro. ¡Rápido!', 'The word says one color and is painted another. Quick!'),
+    how: tr('TINTA: tocá el color en que está pintada. PALABRA: el color que dice.\n• 40 segundos: acierto suma, error resta.\n• Teclado: 1 a 4.', 'INK: tap the color it’s painted in. WORD: the color it says.\n• 40 seconds: right adds, wrong subtracts.\n• Keyboard: 1 to 4.'),
     better: 'high', fmt: s => String(s),
     start(ctx) {
       // colour-blind mode: blue, orange, white and grey differ in hue AND brightness for every kind of colour blindness
@@ -347,8 +347,8 @@
   /* ── GARABATO: turn a random scribble into a drawing ── */
   const PROMPTS = EN ? ['an animal', 'a face', 'a kitchen object', 'something that flies', 'a character', 'a place', 'something from the sea', 'a machine', 'a plant', 'something scary', 'an instrument', 'a vehicle', 'something from another planet', 'the first thing you see']
     : ['un animal', 'una cara', 'un objeto de la cocina', 'algo que vuela', 'un personaje', 'un lugar', 'algo del mar', 'una máquina', 'una planta', 'algo que da miedo', 'un instrumento', 'un vehículo', 'algo de otro planeta', 'lo primero que veas'];
-  GAMES.push({ id: 'garabato', title: tr('Garabato', 'Scribble'), tag: tr('Creatividad', 'Creativity'), desc: tr('Te doy un trazo al azar. En 90 segundos convertilo en un dibujo y guardalo.', 'You get a random stroke. In 90 seconds turn it into a drawing and save it.'),
-    how: tr('El trazo verde es el punto de partida: dibujá encima para transformarlo en otra cosa (si querés, seguí la pista). No hay respuesta correcta: lo que vale es animarse. Al terminar podés guardar la imagen.', 'The green stroke is the starting point: draw over it to turn it into something else (follow the hint if you like). There is no right answer: what counts is giving it a go. When you finish you can save the picture.'),
+  GAMES.push({ id: 'garabato', title: tr('Garabato', 'Scribble'), tag: tr('Creatividad', 'Creativity'), desc: tr('Un trazo al azar y 90 segundos para convertirlo en dibujo.', 'A random stroke and 90 seconds to turn it into a drawing.'),
+    how: tr('Dibujá sobre el trazo verde y convertilo en otra cosa.\n• No hay respuesta correcta.\n• Al final podés guardar tu dibujo.', 'Draw over the green stroke and turn it into something else.\n• There’s no right answer.\n• At the end you can save your drawing.'),
     better: null, fmt: s => tr(`${s} dibujo${s === 1 ? '' : 's'}`, `${s} drawing${s === 1 ? '' : 's'}`),
     start(ctx) {
       const W = 1200, H = 800;
@@ -406,8 +406,8 @@
   /* ── MIL USOS: as many different uses for an everyday object as you can ── */
   const OBJECTS_EN = ['a brick', 'a paper clip', 'a spoon', 'a sock', 'an empty bottle', 'an umbrella', 'an ice cube', 'a wheel', 'a balloon', 'a pencil', 'a cardboard box', 'a shoelace', 'a comb', 'a bottle cap', 'an old newspaper', 'a ladder', 'a pillow', 'a bucket', 'a torch', 'a magnet', 'a frying pan', 'a mirror', 'a candle', 'a jar', 'a CD', 'a fork', 'a paper bag', 'a clothes peg', 'a towel', 'a roll of tape', 'a button', 'a flowerpot', 'a ruler', 'a hat', 'a stone', 'a leaf', 'a mug', 'a die', 'a key', 'a foam cube'];
   const OBJECTS = EN ? OBJECTS_EN : ['un ladrillo', 'un clip', 'una cuchara', 'una media', 'una botella vacía', 'un paraguas', 'un cubito de hielo', 'una rueda', 'un globo', 'un lápiz', 'una caja de cartón', 'un cordón', 'un peine', 'una tapita', 'un diario viejo', 'una escalera', 'una almohada', 'un balde', 'una linterna', 'un imán', 'una sartén', 'un espejo', 'una vela', 'un frasco', 'un CD', 'un tenedor', 'una bolsa de papel', 'un broche', 'una toalla', 'una cinta adhesiva', 'un botón', 'una maceta', 'una regla', 'un sombrero', 'una piedra', 'una hoja de árbol', 'una taza', 'un dado', 'una llave', 'un cubo de goma espuma'];
-  GAMES.push({ id: 'milusos', title: tr('Mil usos', 'A thousand uses'), tag: tr('Creatividad', 'Creativity'), desc: tr('Un objeto común y 90 segundos: escribí todos los usos distintos que se te ocurran.', 'An everyday object and 90 seconds: write every different use you can think of.'),
-    how: tr('Escribí un uso y apretá Enter; seguí con el próximo. Valen los raros, los absurdos y los geniales. Suma cada idea, y suma más si empiezan distinto (variedad). Sin juez: confiamos en vos.', 'Write a use and press Enter; go on with the next. Weird, absurd and brilliant ones all count. Every idea scores, and more if they start differently (variety). No judge: we trust you.'),
+  GAMES.push({ id: 'milusos', title: tr('Mil usos', 'A thousand uses'), tag: tr('Creatividad', 'Creativity'), desc: tr('Un objeto y 90 segundos: ¿cuántos usos se te ocurren?', 'One object, 90 seconds: how many uses can you think of?'),
+    how: tr('Escribí un uso y apretá Enter. Todos valen.\n• Las ideas variadas suman más.', 'Type a use and press Enter. Anything goes.\n• Varied ideas score more.'),
     better: 'high', fmt: s => String(s),
     start(ctx) {
       const obj = OBJECTS[Math.floor(ctx.rnd() * OBJECTS.length)];
@@ -449,8 +449,8 @@
 
   /* ── RECORRIDO: one line through every square, joining the numbers in order ──
      (a classic family of numbered-path puzzles; any path that follows the rules is a solution) */
-  GAMES.push({ id: 'recorrido', title: tr('Recorrido', 'Path'), tag: tr('Lógica', 'Logic'), desc: tr('Una sola línea que pasa por todos los casilleros y une los números en orden.', 'A single line that goes through every square and joins the numbers in order.'),
-    how: tr('Arrastrá desde el 1 y pasá por cada casillero una sola vez, tocando los números en orden (1, 2, 3…) hasta el último. Para corregir, volvé sobre la línea o tocá un casillero de la línea para cortarla ahí. Tres tableros; cuenta el tiempo total. Teclado: flechas para avanzar, Retroceso para deshacer.', 'Drag from the 1 through every square exactly once, touching the numbers in order (1, 2, 3…) up to the last. To fix it, go back over the line or tap a square of the line to cut it there. Three boards; the total time counts. Keyboard: arrows to move on, Backspace to undo.'),
+  GAMES.push({ id: 'recorrido', title: tr('Recorrido', 'Path'), tag: tr('Lógica', 'Logic'), desc: tr('Uní los números en orden pasando por todos los casilleros.', 'Join the numbers in order, passing through every cell.'),
+    how: tr('Arrastrá desde el 1 por todos los casilleros, una vez cada uno, con los números en orden.\n• Para corregir, volvé sobre la línea.\n• Tres tableros; cuenta el tiempo. Teclado: flechas y Retroceso.', 'Drag from 1 through every cell, once each, hitting the numbers in order.\n• To fix it, go back over the line.\n• Three boards; time counts. Keyboard: arrows and Backspace.'),
     better: 'low', fmt: s => mmss(s),
     start(ctx) {
       const SIZES = [5, 6, 7];
@@ -601,8 +601,8 @@
     }
     return { puzzle, solution };
   }
-  GAMES.push({ id: 'sudoku', title: 'Sudoku', tag: tr('Lógica', 'Logic'), desc: tr('El clásico: completá la grilla para que cada fila, columna y caja tenga del 1 al 9.', 'The classic: fill the grid so every row, column and box has 1 to 9.'),
-    how: tr('Elegí un casillero y escribí un número (teclado o botones). Cada fila, columna y caja de 3×3 lleva del 1 al 9 sin repetir; los choques se marcan en rojo. «Notas» sirve para anotar candidatos chiquitos. Cada sudoku tiene una sola solución. Teclado: flechas, 1–9, Retroceso para borrar, N para notas.', 'Pick a square and type a number (keyboard or buttons). Every row, column and 3×3 box holds 1 to 9 with no repeats; clashes turn red. «Notes» lets you jot small candidates. Every sudoku has a single solution. Keyboard: arrows, 1–9, Backspace to erase, N for notes.'),
+  GAMES.push({ id: 'sudoku', title: 'Sudoku', tag: tr('Lógica', 'Logic'), desc: tr('El clásico: del 1 al 9 sin repetir.', 'The classic: 1 to 9, no repeats.'),
+    how: tr('Cada fila, columna y caja lleva del 1 al 9 sin repetir.\n• Los choques se marcan en rojo. «Notas» sirve para anotar candidatos.\n• Teclado: flechas, 1–9 y N para notas.', 'Every row, column and box holds 1 to 9 with no repeats.\n• Clashes turn red. «Notes» lets you jot down candidates.\n• Keyboard: arrows, 1–9 and N for notes.'),
     better: 'low', fmt: s => mmss(s),
     options: [['facil', tr('Fácil', 'Easy'), 40], ['medio', tr('Medio', 'Medium'), 32], ['dificil', tr('Difícil', 'Hard'), 26]], dailyOption: 'medio',
     start(ctx) {
@@ -674,8 +674,8 @@
     } });
 
   /* ── DESTELLOS: some squares flash, tap the same ones (spatial memory) ── */
-  GAMES.push({ id: 'destellos', title: tr('Destellos', 'Flashes'), tag: tr('Memoria', 'Memory'), desc: tr('Se encienden unas casillas un instante. Tocá las mismas. Cada ronda, una más.', 'Some squares light up for a moment. Tap the same ones. One more every round.'),
-    how: tr('Mirá qué casillas se encienden y, cuando se apagan, tocá esas mismas en cualquier orden. Cada ronda suma una casilla y la grilla crece. Tenés tres vidas: un error cuesta una y te muestra las que eran.', 'Watch which squares light up and, when they go off, tap those same ones in any order. Each round adds a square and the grid grows. You have three lives: a mistake costs one and shows you the right ones.'),
+  GAMES.push({ id: 'destellos', title: tr('Destellos', 'Flashes'), tag: tr('Memoria', 'Memory'), desc: tr('Memorizá las casillas que se encienden. Cada ronda, una más.', 'Memorize the squares that light up. One more each round.'),
+    how: tr('Cuando se apagan, tocá las mismas casillas, en cualquier orden.\n• Cada ronda suma una. Tenés tres vidas.', 'When they go dark, tap the same squares, in any order.\n• One more each round. You have three lives.'),
     better: 'high', fmt: s => String(s),
     start(ctx) {
       let n = 4, k = 3, lives = 3, best = 0, targets = new Set(), found = new Set(), phase = 'show', over = false;
@@ -716,8 +716,8 @@
     } });
 
   /* ── INTRUSO: all the figures are the same but one; find it fast ── */
-  GAMES.push({ id: 'intruso', title: tr('Intruso', 'Odd one out'), tag: tr('Atención', 'Attention'), desc: tr('Todas las figuras son iguales menos una. Encontrala rápido: la grilla crece y la diferencia se achica.', 'All the shapes are the same but one. Find it fast: the grid grows and the difference shrinks.'),
-    how: tr('Tocá la figura distinta: puede estar girada, tener otro tono o ser un poco más chica. 45 segundos; cada acierto suma y agranda la grilla, cada error resta 3 segundos.', 'Tap the different shape: it may be turned, have another shade or be a little smaller. 45 seconds; each find scores and grows the grid, each mistake takes 3 seconds.'),
+  GAMES.push({ id: 'intruso', title: tr('Intruso', 'Odd one out'), tag: tr('Atención', 'Attention'), desc: tr('Todas iguales menos una. Encontrala rápido.', 'All the same but one. Find it fast.'),
+    how: tr('Tocá la figura distinta: girada, de otro tono o más chica.\n• 45 segundos. Cada error resta 3 s.', 'Tap the odd shape: rotated, another shade or smaller.\n• 45 seconds. Each mistake costs 3 s.'),
     better: 'high', fmt: s => String(s),
     start(ctx) {
       let found = 0, left = 45, over = false, odd = -1;
@@ -818,7 +818,7 @@
     window.scrollTo(0, 0);
     // a start screen first: read the rules, then play
     const st = el('div', 'jg-start');
-    st.append(el('div', 'big', '◈'), el('p', 'jg-rules', gm.brief || gm.how));   // a game with a long manual shows a short version here; the whole one stays behind «?»
+    st.append(el('div', 'big', '◈'), el('p', 'jg-rules', gm.brief || gm.how.split('\n')[0]));   // just the first line (or a game's own brief) here; the whole rules stay behind «?»
     option = isDaily ? gm.dailyOption : (store.opt && store.opt[gm.id]) || (gm.options ? gm.options[0][0] : null);
     const note = gm.startNote ? gm.startNote(openFlag) : null;   // e.g. Núcleo opened with a friend's seed (#nucleo/s…): that seed, no choosing
     if (note && note.option) option = note.option;
@@ -889,7 +889,7 @@
     hud.innerHTML = ''; stage.innerHTML = '';
     document.title = `${gm.title} · ${tr('Duelo', 'Duel')} — DRUS — PUDRUS.XYZ`;
     const cd = el('div', 'jg-start jg-count');
-    const num = el('div', 'big', '3'); cd.append(num, el('p', 'jg-rules', gm.how));
+    const num = el('div', 'big', '3'); cd.append(num, el('p', 'jg-rules', gm.brief || gm.how.split('\n')[0]));   // three seconds: one line, not a manual
     stage.append(cd);
     [2, 1].forEach((n, i) => d.timers.push(setTimeout(() => { if (duelRun === d) { num.textContent = String(n); tone(440, 0.08, 'triangle'); } }, (i + 1) * 900)));
     tone(440, 0.08, 'triangle');
@@ -920,7 +920,7 @@
     set('#streak', 'Days in a row playing', 'title');
     set('#duelBtn', 'Play against your friends: each on their own phone, or passing one around', 'title');
     set('#duelBtn b', 'Duel'); set('#duelBtn small', 'with friends');
-    set('#nucleoBtn', 'Core: a first-person action game in a neon structure that changes every time', 'title'); set('#nucleoBtn .nh-title', 'Core'); set('#nucleoBtn .nh-tag', 'Action · 3D · new: online'); set('#nucleoBtn .nh-desc', 'Neon, cores and bosses in a structure that changes every time. Alone or online.'); set('#nucleoBtn .nh-go', 'Play →');
+    set('#nucleoBtn', 'Core: a first-person action game in a neon structure that changes every time', 'title'); set('#nucleoBtn .nh-title', 'Core'); set('#nucleoBtn .nh-tag', 'Action · 3D · new: online'); set('#nucleoBtn .nh-desc', 'Shooting and neon, solo or online.'); set('#nucleoBtn .nh-go', 'Play →');
     set('#back', 'Back to the games (Esc)', 'title'); set('#helpBtn', 'How to play', 'title');
     set('#rTag', '◈ Result'); set('#rAgain', 'Again'); set('#rShare', 'Copy result'); set('#rHub', 'Back');
     set('#dBack', 'Leave the duel', 'title'); set('#duel .jg-title b', '⚔ Duel'); set('#dSub', '2 to 6 players');
