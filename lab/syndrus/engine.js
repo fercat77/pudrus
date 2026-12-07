@@ -184,7 +184,7 @@
     const eqDb = v => { v = Math.max(-1, Math.min(1, +v || 0)); return v < 0 ? v * 30 : v * 6; };
     const xf = ctx.createGain(), lvl = ctx.createGain();
     const cue = ctx.createGain(); cue.gain.value = 0;
-    deckIn.connect(djLP); djLP.connect(djHP); djHP.connect(eqLo); eqLo.connect(eqMid); eqMid.connect(eqHi); eqHi.connect(kill); kill.connect(lvl); lvl.connect(xf); xf.connect(masterIn); lvl.connect(cue); cue.connect(cueBus);
+    deckIn.connect(djLP); djLP.connect(djHP); djHP.connect(eqLo); eqLo.connect(eqMid); eqMid.connect(eqHi); eqHi.connect(kill); kill.connect(lvl); lvl.connect(xf); xf.connect(masterIn); kill.connect(cue); cue.connect(cueBus);   // cue: pre-fader (after filter and EQ, before the deck's volume), so a deck you bring in from zero is already in the headphones
     D.an = ctx.createAnalyser(); D.an.fftSize = 256; xf.connect(D.an);   // what this deck sends to the master (console meter)
     function setDJ(v) {   // -1 = low-pass closed … 0 open … +1 = high-pass
       const now = ctx.currentTime;
