@@ -1,4 +1,4 @@
-/* SYNDRUS · the pattern makers: an empty pattern, and the random techno and psytrance generators.
+/* SYNDRUS · the pattern makers: an empty pattern, and the random techno, psytrance and house generators.
    Shared by the SYNDRUS page (app.js) and the DRUS game «Surco», which composes its songs with them.
    SyndrusGen.seed(fn) swaps the random source (a seeded one gives the same song again; null = Math.random). */
 (function () {
@@ -112,6 +112,71 @@
     return s;
   }
 
+
+  /* ── house: the kick on every beat, the clap on 2 and 4, the open hat between the beats, a shuffle on the 16ths,
+     a round bass and the chords as stabs (the arpeggiator playing the whole chord at once, on a rhythm of its own).
+     Three families: deep, classic (Chicago / piano) and tech house ── */
+  const HOUSE_STYLES = [['deep', 'deep'], ['classic', 'clásico'], ['tech', 'tech house']];
+  function randomHouse(kind) {
+    const k = HOUSE_STYLES.some(x => x[0] === kind) ? kind : pick(HOUSE_STYLES)[0];
+    const s = blank(), d = s.drums; s.root = I(0, 11);
+    const kick = o => Object.assign(d[0], { steps: pat('x...x...x...x...'), level: 0.9, reverb: 0.02, delay: 0 }, o);
+    const two4 = (i, o) => Object.assign(d[i], { steps: pat('....o.......o...') }, o);
+    const offOpen = o => Object.assign(d[4], { steps: pat('..o...o...o...o.') }, o);
+    // closed hats: the 16ths, the one between the beats louder (the swing pushes the odd ones late: the shuffle)
+    const hats = (o, sparse) => Object.assign(d[3], { steps: Array.from({ length: 16 }, (_, i) => (i % 4 === 2 ? 2 : sparse && i % 2 && chance(0.5) ? 0 : 1)) }, o);
+    const bassLine = shapes => line(s, pick(shapes));
+    const low = () => (s.root >= 4 ? 1 : 2);   // the fundamental stays low: E1…B1 or C2…D#2
+    const stabs = (o, progs, kinds) => {
+      Object.assign(s.arp, { on: true, mute: false, keys: 'synth', mode: 'stab', oct: 1, accent: 'off', prob: 1 }, o);
+      s.arp.chords = pick(progs).map(deg => ({ deg, kind: pick(kinds) }));
+    };
+    if (k === 'deep') {
+      s.bpm = I(118, 124); s.swing = R(0.15, 0.3); s.scale = pick(['dorian', 'minor', 'dorian']);
+      kick({ decay: R(0.35, 0.55), tune: R(0.92, 1.02), punch: R(0, 0.3) });
+      if (chance(0.6)) two4(1, { level: R(0.38, 0.48), reverb: R(0.2, 0.35) }); else two4(5, { level: R(0.4, 0.5), reverb: 0.3, delay: R(0.15, 0.3) });
+      hats({ level: R(0.2, 0.3), decay: R(0.04, 0.1), prob: R(0.8, 1) }, true);
+      offOpen({ level: R(0.28, 0.38), decay: R(0.15, 0.3) });
+      bassLine([[[2, 0], [6, 0], [10, 0], [13, 0], [14, -2]], [[0, 0, 1], [3, 0], [6, 0], [8, 0, 1], [11, 0], [14, 4]], [[2, 0], [3, 0], [7, 0], [10, 0], [11, 2], [14, 0]], [[0, 0, 1], [6, 0], [7, 0, 0, 1], [8, 2], [10, 0], [14, 0]]]);
+      Object.assign(s.synth, { octave: low(), wave1: 'triangle', wave2: 'sine', detune: 0, mix1: 0.7, mix2: 0.3, sub: R(0.4, 0.6), noise: 0, cutoff: R(260, 420), res: R(0.1, 0.3), envAmt: R(0.15, 0.3), fdecay: 0.15,
+        attack: 0.003, decay: 0.3, sustain: 0.5, release: 0.08, gate: R(0.5, 0.75), glide: 0.05, lfoDepth: 0, level: 0.85, delay: 0, reverb: 0.05, chord: 'off' });
+      const pad = chance(0.3);
+      stabs({ sound: pad ? 'pad' : 'keys', rate: pick(['sync', 'charl', 'off']), octave: pick([3, 4]), gate: pad ? R(0.9, 1.4) : R(0.5, 0.9), tone: R(0.35, 0.55), decay: R(0.3, 0.6),
+        level: R(0.32, 0.4), delay: R(0.2, 0.35), reverb: R(0.3, 0.5), hold: pick([2, 4]) }, [[0, 3, 0, 3], [0, 0, 3, 4], [0, 5, 3, 4], [0, 3, 5, 4], [0, 6, 5, 3]], ['seventh', 'seventh', 'add9', 'sus2']);
+      s.rings[0] = ring({ sound: 'tom', steps: 16, pulses: pick([3, 5]), rot: I(0, 4), tune: R(1.2, 1.8), level: 0.25, delay: R(0.15, 0.3), reverb: 0.15 });
+      if (chance(0.4)) s.rings[1] = ring({ sound: 'bell', steps: pick([24, 32]), pulses: 2, rot: I(0, 12), deg: pick([0, 2, 4]), octave: 5, wander: true, decay: 0.5, level: 0.2, delay: 0.5, reverb: 0.6 });
+      s.fx = { ...s.fx, feedback: R(0.35, 0.5), delayBeats: pick([0.75, 0.375]), delayTone: R(1200, 2200), space: R(0.4, 0.6), duck: R(0.2, 0.35), duckAll: true };
+    } else if (k === 'classic') {
+      s.bpm = I(122, 126); s.swing = R(0.1, 0.22); s.scale = pick(['minor', 'major', 'dorian', 'major']);
+      kick({ decay: R(0.3, 0.5), tune: R(0.95, 1.05), punch: R(0.2, 0.5) });
+      two4(1, { level: R(0.45, 0.55), reverb: R(0.1, 0.2) }); if (chance(0.4)) two4(2, { level: R(0.25, 0.32), reverb: 0.1 });
+      hats({ level: R(0.18, 0.26), decay: R(0.04, 0.08), prob: R(0.85, 1) });
+      offOpen({ level: R(0.4, 0.48), decay: R(0.2, 0.35) });
+      bassLine([[[2, 0], [6, 7], [10, 0], [14, 7]], [[0, 0, 1], [3, 0, 0, 1], [6, 7], [8, 0, 1], [11, 0, 0, 1], [14, 7]], [[2, 0], [5, 0], [6, 7], [10, 0], [13, 4], [14, 5]]]);
+      Object.assign(s.synth, { octave: low(), wave1: pick(['square', 'sawtooth']), wave2: 'sine', detune: 0, mix1: 0.6, mix2: 0.2, sub: R(0.25, 0.4), noise: 0, cutoff: R(350, 600), res: R(0.2, 0.35), envAmt: R(0.3, 0.45), fdecay: 0.12,
+        attack: 0.002, decay: 0.2, sustain: 0.35, release: 0.06, gate: R(0.4, 0.55), glide: 0.04, lfoDepth: 0, level: 0.75, delay: 0, reverb: 0.05, chord: 'off' });
+      stabs({ sound: 'keys', rate: pick(['charl', 'sync', 'off']), octave: 4, gate: R(0.35, 0.6), tone: R(0.5, 0.75), decay: R(0.25, 0.45),
+        level: R(0.36, 0.44), delay: R(0.1, 0.25), reverb: R(0.15, 0.3), hold: pick([1, 2]) }, [[0, 4, 5, 3], [0, 5, 3, 4], [0, 3, 4, 3], [0, 5, 1, 4], [0, 0, 3, 4]], ['triad', 'seventh', 'add9', 'triad']);
+      if (chance(0.6)) s.rings[0] = ring({ sound: pick(['tom', 'rim']), steps: 16, pulses: pick([3, 5]), rot: I(0, 4), tune: R(1.1, 1.6), level: 0.25, delay: 0.2, reverb: 0.15 });
+      s.fx = { ...s.fx, feedback: R(0.3, 0.45), delayBeats: pick([0.75, 0.5]), delayTone: R(1800, 3000), space: R(0.3, 0.45), duck: R(0.1, 0.25), duckAll: false };
+    } else {   // tech house: punchier and drier, a rolling bass, the chords few and far between
+      s.bpm = I(124, 128); s.swing = R(0.05, 0.18); s.scale = pick(['minor', 'phrygian', 'dorian']);
+      kick({ decay: R(0.25, 0.4), tune: R(0.98, 1.08), punch: R(0.4, 0.7) });
+      two4(1, { level: R(0.42, 0.5), reverb: R(0.1, 0.25) });
+      hats({ level: R(0.22, 0.3), decay: R(0.03, 0.07), prob: R(0.7, 0.9) });
+      offOpen({ level: R(0.34, 0.42), decay: R(0.1, 0.18) });
+      Object.assign(d[5], { steps: X.euclid(16, pick([3, 5]), I(1, 3)).map(v => v), level: 0.35, delay: R(0.2, 0.35), reverb: 0.1 });
+      bassLine([[[2, 0], [3, 0], [6, 0], [7, 0], [10, 0], [11, 0], [14, 0], [15, pick([0, -2, 2])]], [[2, 0, 1], [3, 0], [5, 0], [7, 0, 0, 1], [8, 2], [10, 0, 1], [11, 0], [14, -2]], [[1, 0], [2, 0, 1], [6, 0], [9, 0], [10, 0, 1], [14, 0], [15, 3]]]);
+      Object.assign(s.synth, { octave: low(), wave1: 'sawtooth', wave2: 'square', detune: 0, mix1: 0.7, mix2: R(0, 0.2), sub: R(0.3, 0.45), noise: 0, cutoff: R(250, 450), res: R(0.3, 0.55), envAmt: R(0.3, 0.5), fdecay: R(0.06, 0.12),
+        attack: 0.001, decay: 0.12, sustain: 0.25, release: 0.04, gate: R(0.4, 0.6), glide: 0.03, lfoDepth: 0, level: 0.85, delay: 0, reverb: 0, chord: 'off' });
+      if (chance(0.65)) stabs({ sound: pick(['keys', 'pluck', 'pad']), rate: pick(['charl', 'off']), octave: 4, gate: R(0.3, 0.6), prob: R(0.6, 0.9), tone: R(0.4, 0.6), decay: R(0.2, 0.4),
+        level: R(0.26, 0.34), delay: R(0.3, 0.45), reverb: 0.3, hold: 4 }, [[0, 0, 0, 0], [0, 0, 5, 0], [0, 3, 0, 3]], ['seventh', 'sus2', 'sus4']);
+      s.rings[0] = ring({ sound: pick(['tom', 'rim']), steps: 16, pulses: pick([3, 5, 7]), rot: I(0, 4), tune: R(1, 1.5), level: 0.28, delay: R(0.2, 0.35), reverb: 0.1 });
+      s.fx = { ...s.fx, feedback: R(0.35, 0.5), delayBeats: pick([0.75, 0.375]), delayTone: R(1500, 2600), space: R(0.25, 0.45), duck: R(0.25, 0.4), duckAll: chance(0.5) };
+    }
+    return s;
+  }
+
   /* ── the random generators ── */
   function randomTechno() {
     const s = blank(); s.bpm = I(124, 136); s.root = I(0, 11); s.scale = pick(['minor', 'phrygian', 'dorian', 'minor']);
@@ -144,5 +209,5 @@
     s.arp.chords = prog.map(deg => ({ deg, kind: pick(['triad', 'triad', 'seventh', 'sus2', 'add9']) }));
   }
 
-  window.SyndrusGen = { drumTrack, ring, blank, pat, line, randomTechno, randomPsy, randomArp, PSY_STYLES, seed(fn) { rng = typeof fn === 'function' ? fn : Math.random; } };
+  window.SyndrusGen = { drumTrack, ring, blank, pat, line, randomTechno, randomPsy, randomHouse, randomArp, PSY_STYLES, HOUSE_STYLES, seed(fn) { rng = typeof fn === 'function' ? fn : Math.random; } };
 })();

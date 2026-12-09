@@ -8,7 +8,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="PUDRUS.XYZ">
   <meta property="og:title" content="SYNDRUS — PUDRUS Lab">
-  <meta property="og:description" content="Groovebox generativa: ritmo, synth, arpegio y anillos euclídeos, con dos decks para mezclar techno y psytrance en vivo. Gratis, en tu navegador.">
+  <meta property="og:description" content="Groovebox generativa: ritmo, synth, arpegio y anillos euclídeos, con dos decks para mezclar techno, psytrance y house en vivo. Gratis, en tu navegador.">
   <meta property="og:url" content="https://pudrus.xyz/lab/syndrus/">
   <meta property="og:image" content="https://pudrus.xyz/assets/og/syndrus.jpg">
   <meta property="og:image:width" content="1200">
@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&display=swap">
   <script src="/js/theme.js" data-button="off"></script>
-  <link rel="stylesheet" href="syndrus.css?v=19">
+  <link rel="stylesheet" href="syndrus.css?v=20">
 </head>
 <body data-tab="drums">
 <script src="/js/splash.js?v=4" data-splash="syndrus"></script>
@@ -41,7 +41,8 @@
     <div class="sy-group">
       <select id="preset" title="Empezar desde un preset"><option value="">Presets…</option></select>
       <button class="sy-btn" id="rndTechno" title="Un patrón techno al azar"><span class="sy-ico">🎲 </span>Techno</button>
-      <button class="sy-btn" id="rndPsy" title="Un patrón psytrance al azar: full-on, progresivo, oscuro o goa"><span class="sy-ico">🎲 </span>Psytrance</button>
+      <button class="sy-btn" id="rndPsy" title="Un patrón psytrance al azar: full-on, progresivo, oscuro o goa"><span class="sy-ico">🎲 </span><span class="sy-long">Psytrance</span><span class="sy-short">Psy</span></button>
+      <button class="sy-btn" id="rndHouse" title="Un patrón house al azar: deep, clásico o tech house"><span class="sy-ico">🎲 </span>House</button>
     </div>
     <span class="sy-sp"></span>
     <div class="sy-group">
@@ -141,8 +142,8 @@
 </div>
 <div class="sy-toast" id="toast"></div>
 
-<script src="engine.js?v=13"></script>
-<script src="gen.js?v=1"></script>
-<script src="app.js?v=32"></script>
+<script src="engine.js?v=14"></script>
+<script src="gen.js?v=2"></script>
+<script src="app.js?v=33"></script>
 </body>
 </html>

@@ -11,7 +11,7 @@
   const chance = p => Math.random() < p;
 
   /* ── state ── */
-  const { drumTrack, ring, blank, pat, line, randomTechno, randomPsy, PSY_STYLES } = window.SyndrusGen;   // (gen.js: also used by the DRUS game «Surco»)
+  const { drumTrack, ring, blank, pat, line, randomTechno, randomPsy, randomHouse, PSY_STYLES, HOUSE_STYLES } = window.SyndrusGen;   // (gen.js: also used by the DRUS game «Surco»)
   const PRESETS = {
     'Techno 4×4': () => {
       const s = blank(); s.bpm = 130;
@@ -147,7 +147,7 @@
     out.fx = { feedback: num(f.feedback, b.fx.feedback, 0, 0.92), delayTone: num(f.delayTone, b.fx.delayTone, 300, 6000), delayBeats: num(f.delayBeats, b.fx.delayBeats, 0.0625, 4), space: unit(f.space, b.fx.space),
       duck: unit(f.duck, b.fx.duck), duckAll: bool(f.duckAll, b.fx.duckAll) };
     const sa = s.arp && typeof s.arp === 'object' && !Array.isArray(s.arp) ? s.arp : null, a = sa || {}, ba = b.arp;
-    out.arp = { on: bool(a.on, ba.on), mute: bool(a.mute, ba.mute), sound: oneOf(a.sound, ba.sound, ARP_SOUNDS), mode: oneOf(a.mode, ba.mode, ARP_MODES), rate: oneOf(a.rate, ba.rate, [4, 2, 1, 0.5]),
+    out.arp = { on: bool(a.on, ba.on), mute: bool(a.mute, ba.mute), sound: oneOf(a.sound, ba.sound, ARP_SOUNDS), mode: oneOf(a.mode, ba.mode, ARP_MODES), rate: oneOf(a.rate, ba.rate, [4, 2, 1, 0.5, ...Object.keys(X.ARP_RHYTHMS)]),
       oct: int(a.oct, ba.oct, 1, 3), octave: int(a.octave, ba.octave, 2, 6), gate: num(a.gate, ba.gate, 0.1, 1.5), prob: unit(a.prob, ba.prob), accent: oneOf(a.accent, ba.accent, ['off', 'rnd', '3', '4']), hold: oneOf(a.hold, ba.hold, [1, 2, 4]),
       chords: ba.chords.map((c, i) => { const x = obj(arr(a.chords)[i]); return { deg: x.deg === null ? null : int(x.deg, c.deg, -7, 14), kind: oneOf(x.kind, c.kind, CHORDS) }; }),
       keys: oneOf(a.keys, ba.keys, ['synth', 'arp']), keyChord: oneOf(a.keyChord, ba.keyChord, CHORDS), latch: bool(a.latch, ba.latch),
@@ -454,6 +454,7 @@
   $('#preset').addEventListener('change', e => { if (PRESETS[e.target.value]) load(PRESETS[e.target.value](), e.target.value); e.target.value = ''; $('#more').classList.remove('open'); });
   $('#rndTechno').addEventListener('click', () => { load(randomTechno(), '🎲 Techno al azar'); $('#more').classList.remove('open'); });
   $('#rndPsy').addEventListener('click', () => { const [k, n] = pick(PSY_STYLES); load(randomPsy(k), '🎲 Psytrance ' + n); $('#more').classList.remove('open'); });
+  $('#rndHouse').addEventListener('click', () => { const [k, n] = pick(HOUSE_STYLES); load(randomHouse(k), '🎲 House ' + n); $('#more').classList.remove('open'); });
   // a preset / random pattern into the deck being edited; the locks keep the tempo and the key
   function load(s, msg) {
     const p = sane(s);
@@ -680,7 +681,7 @@
     const p = el('div', 'sy-params sy-row');
     p.append(choice('Cambia cada', a, 'hold', [[1, '1 compás'], [2, '2 compases'], [4, '4 compases']], save), choice('Sonido', a, 'sound', X.ARP_SOUNDS, () => { if (a.sound === 'synth') toast('Con «el synth» el arpegio usa su voz: choca con la línea del synth si las dos suenan'); save(); }),
       choice('Modo', a, 'mode', X.ARP_MODES, save),
-      choice('Velocidad', a, 'rate', [[4, '1/4'], [2, '1/8'], [1, '1/16'], [0.5, '1/32']], save),
+      choice('Ritmo', a, 'rate', [[4, '1/4'], [2, '1/8'], [1, '1/16'], [0.5, '1/32'], ['off', 'contratiempo'], ['sync', 'sincopado'], ['charl', 'charleston']], save),
       choice('Octavas', a, 'oct', [[1, '1'], [2, '2'], [3, '3']], save),
       choice('Registro', a, 'octave', [[2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']], save),
       choice('Acento', a, 'accent', [['off', 'no'], ['4', 'cada 4'], ['3', 'cada 3'], ['rnd', 'al azar']], save),

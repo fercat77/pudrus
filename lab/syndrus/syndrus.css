@@ -239,6 +239,8 @@ body[data-deck="B"] .sy-drums .sy-head b::after, body[data-deck="B"] .sy-synth .
 }
 /* narrow desktop: the rings stack their header and scroll inside their card */
 @media (min-width: 761px) and (max-width: 1240px) { .sy-ring .top { flex-wrap: wrap; row-gap: 3px; } .sy-ring { overflow-y: auto; } .sy-ring .tabs button { font-size: 9px; padding: 0 3px; } }
+.sy-short { display: none; }
+@media (min-width: 761px) and (max-width: 1799px) { .sy-bar .sy-long { display: none; } .sy-bar .sy-short { display: inline; } }   /* «Psy»: room for the third genre button */
 /* the top bar fits up to ~1680px: icons only for Consola and NODRUS, narrower faders and preset menu */
 @media (min-width: 761px) and (max-width: 1679px) { .sy-bar .sy-lbl, .sy-bar .sy-ico { display: none; } .sy-bar .sy-group .sy-param { width: 84px; } #preset { max-width: 118px; } #scale { max-width: 94px; } .sy-bar { gap: 6px; } .sy-bar .sy-group { gap: 4px; } }
 @media (min-width: 761px) and (max-width: 1500px) { .sy-ring .top { gap: 3px; } .sy-ring .top b { font-size: 9.5px; } .sy-ring .tabs { gap: 2px; } .sy-ring .tabs button { font-size: 9px; padding: 0 3px; } .sy-ring { --cv: max(28px, min(calc((100cqh - 6px) / 2 - 12px), 24cqw, calc(50cqw - 172px))); } .sy-ring .tabs .lg { display: none; } .sy-ring .tabs .sh { display: inline; } .sy-seg button { white-space: nowrap; overflow: hidden; padding: 0 2px; } .sy-arp .sy-params.sy-row { grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); } }

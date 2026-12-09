@@ -320,6 +320,13 @@
         const hold = Math.max(0.02, dur), peak = 0.17 * vel;
         g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + 0.003); g.gain.setValueAtTime(peak, t + hold); g.gain.setTargetAtTime(0.0001, t + hold, 0.012);
         end = t + hold + 0.12;
+      } else if (a.sound === 'keys') {   // an electric piano: a round sine body, a soft second partial and a short bright tine on the attack
+        os = [osc('sine', f, 0, 0.62), osc('sine', f * 2, 3, 0.16), osc('triangle', f, -6, 0.14), osc('sine', f * 4.01, 0, 0.07)];
+        lp.Q.value = 0.5; lp.frequency.value = Math.max(900, cut * 1.5);
+        const hold = Math.max(0.03, dur), rel = 0.1 + dec * 0.5, peak = 0.24 * vel;
+        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + 0.004);
+        g.gain.setTargetAtTime(peak * 0.45, t + 0.004, 0.08 + dec * 0.25); g.gain.setTargetAtTime(0.0001, t + hold, rel / 4);
+        end = t + hold + rel * 1.6;
       } else {   // pluck: a bright attack that closes fast
         os = [osc('sawtooth', f, -4, 0.5), osc('square', f, 4, 0.25)];
         lp.Q.value = 3; lp.frequency.setValueAtTime(Math.min(16000, cut * 3), t); lp.frequency.exponentialRampToValueAtTime(Math.max(80, cut * 0.4), t + 0.04 + dec * 0.35);
@@ -437,8 +444,11 @@
   }
   /* ── the arpeggiator: which notes it walks through on step n — the notes held live, or the chord of the
      progression saved in the pattern (it changes every `hold` bars) — and which one it plays ── */
-  const ARP_MODES = [['up', 'arriba'], ['down', 'abajo'], ['updown', 'ida y vuelta'], ['converge', 'de afuera hacia adentro'], ['random', 'al azar'], ['played', 'como se toca']];
-  const ARP_SOUNDS = [['pluck', 'pluck'], ['acid', 'ácido'], ['pad', 'pad'], ['bell', 'campana'], ['glass', 'vidrio'], ['synth', 'el synth (su voz)']];
+  const ARP_MODES = [['up', 'arriba'], ['down', 'abajo'], ['updown', 'ida y vuelta'], ['converge', 'de afuera hacia adentro'], ['random', 'al azar'], ['played', 'como se toca'], ['stab', 'acorde junto (stab)']];
+  const ARP_SOUNDS = [['pluck', 'pluck'], ['acid', 'ácido'], ['pad', 'pad'], ['keys', 'piano eléctrico'], ['bell', 'campana'], ['glass', 'vidrio'], ['synth', 'el synth (su voz)']];
+  // rhythms of their own for the arpeggio (instead of a fixed speed): the house chord stabs
+  const ARP_RHYTHMS = { off: '..x...x...x...x.', sync: '...x..x....x..x.', charl: 'x..x....x..x....' };
+  Object.keys(ARP_RHYTHMS).forEach(k => { ARP_RHYTHMS[k] = [...ARP_RHYTHMS[k]].map(c => c === 'x'); });
   function arpChordAt(st, n) {   // the slot of the progression that sounds on step n (-1: none)
     const a = st.arp, slots = [];
     (a.chords || []).forEach((c, i) => { if (c && Number.isFinite(c.deg)) slots.push(i); });
@@ -503,9 +513,12 @@
         if (a.prob < 1 && rnd() > a.prob) return;
         const notes = arpNotes(st, n, live); if (!notes.length) return;
         const acc = a.accent === 'rnd' ? rnd() < 0.3 : (+a.accent > 0 ? k % +a.accent === 0 : false);
-        D.arpNote(tt, arpPick(notes, a.mode, k, rnd), Math.max(0.03, len * (a.gate || 0.6)), acc ? 1.3 : 0.9, a);
+        const v = acc ? 1.3 : 0.9, len2 = Math.max(0.03, len * (a.gate || 0.6));
+        if (a.mode === 'stab' && a.sound !== 'synth') { const g = 1.25 / Math.sqrt(notes.length); notes.forEach(m => D.arpNote(tt, m, len2, v * g, a)); }   // the whole chord at once
+        else D.arpNote(tt, arpPick(notes, a.mode, k, rnd), len2, v, a);
       };
-      if (r < 1) { fire(n * 2, t, stepDur / 2); fire(n * 2 + 1, t + stepDur / 2, stepDur / 2); }
+      if (typeof r === 'string') { const rh = ARP_RHYTHMS[r]; if (rh && rh[n % 16]) fire(n, t, stepDur * 2); }
+      else if (r < 1) { fire(n * 2, t, stepDur / 2); fire(n * 2 + 1, t + stepDur / 2, stepDur / 2); }
       else if (n % r === 0) fire(n / r, t, stepDur * r);
     }
   }
@@ -552,5 +565,5 @@
     return new Blob([bytes], { type: 'audio/wav' });
   }
 
-  window.SyndrusEngine = { ARP_MODES, ARP_SOUNDS, arpNotes, arpChordAt, arpPick, chordNotes, midiToDegree, CHORD_NAMES, buildEngine, playStep, applyPattern, applyMix, xfGains, renderLoop, euclid, degreeToMidi, noteName, mtof, SCALES, SCALE_NAMES, NOTE_NAMES, DRUMS };
+  window.SyndrusEngine = { ARP_MODES, ARP_SOUNDS, ARP_RHYTHMS, arpNotes, arpChordAt, arpPick, chordNotes, midiToDegree, CHORD_NAMES, buildEngine, playStep, applyPattern, applyMix, xfGains, renderLoop, euclid, degreeToMidi, noteName, mtof, SCALES, SCALE_NAMES, NOTE_NAMES, DRUMS };
 })();
