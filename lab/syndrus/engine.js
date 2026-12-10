@@ -50,7 +50,9 @@
 
     /* master: low cut → gate (drop cut) → drive → volume → glue compressor → limiter → ceiling → (analyser) → out.
        The DJ filter, the EQ and the bass kill live in each deck, before the crossfader. */
-    const masterIn = ctx.createGain();
+    // headroom: two decks, accents and reverb tails add up to peaks over 0 dB here, so the master works 6 dB lower
+    // (otherwise the saturation stage below turns into a clipper that flattens every kick)
+    const masterIn = ctx.createGain(); masterIn.gain.value = 0.5;
     const drive = ctx.createWaveShaper(); drive.oversample = '2x';
     const vol = ctx.createGain(); vol.gain.value = 0.8;
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.2; comp.knee.value = 8;
@@ -75,15 +77,16 @@
     // clip after it is a ceiling nothing crosses (−0.3 dBFS) — two decks, a drop and an impact together can't overload a PA.
     const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -1; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.06;
     const limTrim = ctx.createGain(); limTrim.gain.value = Math.pow(10, -0.6 * (1 - 1 / 20) / 20);   // takes back the node's own make-up gain: below the threshold nothing changes
+    const makeup = ctx.createGain(); makeup.gain.value = 1.41;   // +3 dB, clean, after the compressor: gives back part of the input headroom, the peaks land near the limiter
     const ceil = ctx.createWaveShaper();
     { const n = 2049, c = new Float32Array(n), T = 0.9, C = 0.98;
       for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1, a = Math.abs(x); c[i] = Math.sign(x) * (a <= T ? a : T + (C - T) * Math.tanh((a - T) / (C - T))); }
       ceil.curve = c; }
-    masterIn.connect(masterHP); masterHP.connect(gate); gate.connect(drive); drive.connect(vol); vol.connect(comp); comp.connect(compTrim); compTrim.connect(lim); lim.connect(limTrim); limTrim.connect(ceil); ceil.connect(analyser); analyser.connect(out);
+    masterIn.connect(masterHP); masterHP.connect(gate); gate.connect(drive); drive.connect(vol); vol.connect(comp); comp.connect(compTrim); compTrim.connect(makeup); makeup.connect(lim); lim.connect(limTrim); limTrim.connect(ceil); ceil.connect(analyser); analyser.connect(out);
     E.analyser = analyser;
     E.limiting = () => lim.reduction;   // dB the limiter is taking off right now (0 = it is not working)
     // performance FX bus (risers, impacts): after the master filter, with its own long reverb
-    const fxIn = ctx.createGain(), fxConv = ctx.createConvolver(), fxWet = ctx.createGain(); fxWet.gain.value = 0.6;
+    const fxIn = ctx.createGain(), fxConv = ctx.createConvolver(), fxWet = ctx.createGain(); fxIn.gain.value = 0.5; fxWet.gain.value = 0.6;   // the same headroom as the music
     fxIn.connect(vol); fxIn.connect(fxConv); fxConv.connect(fxWet); fxWet.connect(vol);
     { const len = Math.floor(ctx.sampleRate * 3.5), ir = ctx.createBuffer(2, len, ctx.sampleRate);
       for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let q = 4242 + ch; for (let i = 0; i < len; i++) { q = (q * 1103515245 + 12345) & 0x7fffffff; d[i] = (q / 0x3fffffff - 1) * Math.pow(1 - i / len, 2.2); } }
@@ -91,9 +94,10 @@
     // cue (pre-listen): the decks send here before the crossfader
     const cueBus = ctx.createGain();
     E.cueBus = cueBus;
-    function setDrive(k) {   // 0–1 soft saturation
-      const n = 1024, c = new Float32Array(n), a = 1 + k * 20;
-      for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(a * x) / Math.tanh(a); }
+    function setDrive(k) {   // 0 = clean (straight line) … 1 = heavy: a tanh whose gain at low level stays near 1, with make-up as it squashes
+      k = Math.max(0, Math.min(1, +k || 0));
+      const n = 1025, c = new Float32Array(n), a = 1 + k * 6, m = 1 + (a - 1) * 0.35;
+      for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = k < 0.001 ? x : Math.tanh(a * x) / a * m; }
       drive.curve = c;
     }
     setDrive(0.1);
