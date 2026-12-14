@@ -756,7 +756,7 @@ function bajadaCorta_(n) {
 
 // the «mundo» section by keywords (first match wins); the source's own section otherwise
 const SEC_REGLAS = [
-  ['Argentina en el mundo', /\b(argentin|milei|cancilleria)/],
+  ['Argentina en el mundo', /\b(argentin|milei)/],
   ['Conflictos', /\b(guerra|ataque|atac|bombarde|misil|drones?|ofensiva|tropas|ejercito|militar|armad|terroris|rehen|alto el fuego|tregua|combate|invasion|hamas|hezbola|war|attack|strike|missile|troops|ceasefire|hostage)/],
   ['Migraciones y pueblos', /\b(migra|inmigra|refugiad|deport|asilo|indigena|pueblos originarios|derechos humanos|minoria|racis|xenofob|refugee|asylum)/],
   ['Clima y ambiente', /\b(clima|calentamiento|sequia|inundacion|incendio|terremoto|sismo|huracan|tormenta|ola de calor|emisiones|energia|petrole|litio|ambiental|deforest|volcan|climate|wildfire|earthquake|flood|storm|drought)/],
