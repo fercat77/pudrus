@@ -296,7 +296,7 @@
   $('#cDown').addEventListener('click', () => setCapo(-1));
   $('#cUp').addEventListener('click', () => setCapo(1));
   // on a phone the size fits the longest line to the screen until you choose one (A− / A+); ↔ goes back to fitting
-  const phone = () => innerWidth <= 820;
+  const phone = () => matchMedia('(max-width: 820px), (pointer: coarse)').matches;   // phones and tablets: the size fits the screen
   function fitSize(cap) {
     const wrap = $('#sheetWrap'), cs = getComputedStyle(wrap);
     const avail = wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 4;
