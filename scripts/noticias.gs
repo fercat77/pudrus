@@ -1,6 +1,9 @@
 /**
  * PUDRUS.XYZ — NoticIAs (Google Apps Script)
  * ===========================================
+ * Since 2026-12-14 it runs in the free mode (CONFIG.ia = false, see sinIA_): steps 2–5 below are done by rules
+ * in code, with no API. The Claude pipeline stays here, off, for whenever there is budget again.
+ *
  * Lives inside a Google Sheet (Extensions → Apps Script). Once a day (8 h) it:
  *
  *   1. reads the RSS feeds listed in the «Fuentes» tab: two sides, «cultura» (technology, video games,
@@ -22,7 +25,7 @@
  *
  * One-time setup (see the instructions in the chat):
  *   1. Paste this file into Apps Script and save.
- *   2. Project Settings → Script Properties → add ANTHROPIC_API_KEY (your key from
+ *   2. Only with CONFIG.ia = true (the free mode needs nothing): Project Settings → Script Properties → add ANTHROPIC_API_KEY (your key from
  *      console.anthropic.com). No secret lives in this file.
  *   3. Project Settings → Time zone: (GMT-03:00) Buenos Aires, so the run lands at 8 h.
  *      Run preparar() once and accept the permissions: it creates the tabs and the daily trigger.
@@ -31,10 +34,15 @@
  */
 
 const CONFIG = {
+  // false = the free mode (since 2026-12-14): no API at all. The notes are grouped by the words their headlines share,
+  // the «mundo» section comes from keyword lists, the summary is the outlet's own bajada and the sensationalism
+  // score comes from rules over the headline. true = the Claude pipeline below (needs ANTHROPIC_API_KEY and credits).
+  ia: false,
+  umbralTitulo: { mundo: 9, cultura: 12 },   // free mode: how many «points» of rare words two headlines must share to tell the same event
   model: 'claude-haiku-5-5',
   apiVersion: '2026-10-21',
   userAgent: 'NoticIAs-bot/1.0 (+https://pudrus.xyz/noticias/)',
-  horas: [8],              // the daily runs (script time zone) — once a day since 2026-11-28: fewer credits, and the news didn't change that fast
+  horas: [8, 14, 20],      // the daily runs (script time zone): free again, so three a day (with the API it was once a day, at 8)
   ventanaHoras: 36,        // «mundo» notes older than this are dropped…
   culturaDias: 5,          // …«cultura» ones last longer: those sites publish fewer a day
   agruparHoras: 30,        // loose notes this recent can still join a story
@@ -171,7 +179,7 @@ function preparar() {
   h.setColumnWidth(COLS_HIST.indexOf('titulo') + 1, 360);
   h.setColumnWidth(COLS_HIST.indexOf('resumen') + 1, 480);
   programar();
-  if (!PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY')) {
+  if (CONFIG.ia && !PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY')) {
     SpreadsheetApp.getUi().alert('Falta la clave: Configuración del proyecto → Propiedades del script → ANTHROPIC_API_KEY.');
   }
 }
@@ -253,6 +261,11 @@ function vuelta_(recolectar) {
     const conNotas = {}; notas.forEach(n => { if (n.historia) conNotas[n.historia] = true; });
     hist = hist.filter(h => conNotas[h.id]);
 
+    let hechas = 0;
+    if (!CONFIG.ia) {
+      // free mode: everything by rules, in a few seconds (the stories are rebuilt every run)
+      hist = sinIA_(notas, fuentes, hist, ahora);
+    } else {
     // 3. group (only when something new came in)
     if (nuevas.length) agrupar_(notas, hist, ahora);
 
@@ -261,7 +274,6 @@ function vuelta_(recolectar) {
     hist.forEach(h => { h.relevancia = relevancia_(porHist[h.id] || [], ahora); });
     const cola = hist.filter(h => h.estado !== 'descartada' && (+h.analizadas !== (porHist[h.id] || []).length || !h.titulo || !h.verificada))
       .sort((a, b) => b.relevancia - a.relevancia);
-    let hechas = 0;
     while (hechas < cola.length && quedaTiempo()) {
       const lote = cola.slice(hechas, hechas + CONFIG.lote);
       escribirYVerificar_(lote, porHist, ahora);
@@ -282,6 +294,7 @@ function vuelta_(recolectar) {
     // 5. the loose notes the page would show: a Spanish headline, a short summary, a section, and whether they belong
     // (again while there are unprocessed ones: the ones left out make room for the next)
     for (let i = 0; i < 4 && quedaTiempo(); i++) { const p = sueltasSinProcesar_(notas, ahora); if (!p.length) break; procesarSueltas_(p, hist); }
+    }
 
     // 6. save
     porHist = notasPorHistoria_(notas);
@@ -295,7 +308,7 @@ function vuelta_(recolectar) {
     limpiarCache();
     const porHist2 = notasPorHistoria_(notas);   // (stories that got new notes in this run count too: they are written in the next one)
     const porEscribir = hist.filter(h => h.estado !== 'descartada' && (+h.analizadas !== (porHist2[h.id] || []).length || !h.titulo || !h.verificada)).length;
-    const faltan = porEscribir + sinJuzgar_(hist, notas, ahora).length + sueltasSinProcesar_(notas, ahora).length;
+    const faltan = !CONFIG.ia ? 0 : porEscribir + sinJuzgar_(hist, notas, ahora).length + sueltasSinProcesar_(notas, ahora).length;
     const yaHay = ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'continuar');
     if (faltan > 0 && !yaHay && (+props.getProperty('SIGUE_N') || 0) < 6) ScriptApp.newTrigger('continuar').timeBased().after(60 * 1000).create();
     console.log('NoticIAs: %s notas nuevas, %s historias (%s publicadas, %s para revisar), %s escritas, %s siguen en un minuto',
@@ -707,6 +720,144 @@ function claudeVarios_(pedidos) {
   return out;
 }
 
+// ───────────────────────────── the free mode (no API): rules in code ─────────────────────────────
+
+// words that say nothing about which event a headline tells (lowercase, without accents)
+const VACIAS = {};
+('para como pero este esta estos estas esto entre sobre desde hasta tras ante contra cuando donde porque tiene tienen tenia hace hacen hizo sera seria puede pueden podria segun anos nuevo nueva nuevos nuevas otro otra otros otras todo toda todos todas menos mucho muchos mientras luego ahora ayer cada hacia sido sean esta estan estaba fueron dice dicen dijo tambien solo aunque sigue siguen quien cual cuales dias semana mundo pais paises gobierno presidente sobre ultimo ultima ultimas primer primera tres cuatro cinco miles mayor menor gran grandes casi parte mejor mejores peor serie series pelicula peliculas juego juegos jugar videojuego videojuegos historia ficcion ciencia ' + 'terror nueva llega llegan ver '
+  + 'with from that this have will they their them after over into about what your more than been were says said could would just also when where which while there here only first last year years new news week world government president people make made does show shows').split(' ').forEach(w => { VACIAS[w] = true; });
+
+/** Lowercase, without accents, the punctuation as spaces. */
+function plano_(s) {
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ñ¿?«»"“”']+/g, ' ').trim();
+}
+
+/** The words of a text that can tell an event apart (no short words, no numbers, plurals folded). */
+function palabras_(s) {
+  const out = {};
+  plano_(s).replace(/[^a-z0-9ñ ]/g, ' ').split(/\s+/).forEach(w => {
+    if (w.length < 4 || VACIAS[w] || /^\d+$/.test(w)) return;
+    out[w.length > 5 ? w.replace(/(es|s)$/, '') : w] = true;
+  });
+  return Object.keys(out);
+}
+
+function comunes_(a, b) { const m = {}; a.forEach(w => { m[w] = true; }); return b.filter(w => m[w]).length; }
+
+/** The outlet's own bajada, cut short at a sentence (or a word) end; empty when it only repeats the headline. */
+function bajadaCorta_(n) {
+  let b = String(n.bajada || '').trim();
+  if (!b || plano_(b).indexOf(plano_(n.titulo).slice(0, 40)) === 0) return '';
+  if (b.length <= 240) return b;
+  b = b.slice(0, 240);
+  const p = b.lastIndexOf('. ');
+  return p > 120 ? b.slice(0, p + 1) : b.replace(/\s+\S*$/, '') + '…';
+}
+
+// the «mundo» section by keywords (first match wins); the source's own section otherwise
+const SEC_REGLAS = [
+  ['Argentina en el mundo', /\b(argentin|milei|cancilleria)/],
+  ['Conflictos', /\b(guerra|ataque|atac|bombarde|misil|drones?|ofensiva|tropas|ejercito|militar|armad|terroris|rehen|alto el fuego|tregua|combate|invasion|hamas|hezbola|war|attack|strike|missile|troops|ceasefire|hostage)/],
+  ['Migraciones y pueblos', /\b(migra|inmigra|refugiad|deport|asilo|indigena|pueblos originarios|derechos humanos|minoria|racis|xenofob|refugee|asylum)/],
+  ['Clima y ambiente', /\b(clima|calentamiento|sequia|inundacion|incendio|terremoto|sismo|huracan|tormenta|ola de calor|emisiones|energia|petrole|litio|ambiental|deforest|volcan|climate|wildfire|earthquake|flood|storm|drought)/],
+  ['Economía global', /\b(arancel|comercio|exportacion|importacion|mercados?|bolsas?|wall street|fmi|banco mundial|deuda|inflacion|economi|sancion|recesion|tariff|trade|economy)/],
+];
+// light «mundo» headlines the URL filter (LIVIANAS) doesn't catch: videos and photos, celebrities, sex, travel postcards
+const LIVIANOS_TITULO = /\((video|videos|fotos?|imagenes)\)|\b(onlyfans|famos[oa]s?|actriz|cantante|influencer|viral(iza)?|tiktok|youtuber|horoscopo|receta|sexual(es)?|desnud|pelotazo|insolito|curios[oa]s?)\b|\b(la isla|el pueblo|la iglesia|el lugar) (deshabitad|escondid|mas|donde|que)/;
+
+function seccionMundo_(texto, def) {
+  const t = plano_(texto), r = SEC_REGLAS.find(x => x[1].test(t));
+  return r ? r[0] : (SEC_MUNDO.indexOf(def) >= 0 ? def : 'Geopolítica');
+}
+
+// the sensationalism signals, by rules over the headline (a rough estimate: the page says so)
+const SENAL_REGLAS = [
+  ['Hueco de curiosidad', t => /(esto es lo que|lo que (hay que|tenes que|tienes que|debes) saber|el (dato|detalle|motivo|secreto) (que|detras)|la razon (por la )?que|asi (es|fue|quedo|funciona)|no vas a creer|nadie (sabia|esperaba)|lo que (nadie|pocos)|here'?s (what|why|how)|you won'?t believe|what (we|you) know|this is why)/.test(plano_(t))],
+  ['Verbo de catástrofe', t => /\b(se desploma|desplome|se hunde|estall|caos|catastrof|apocalip|devastador|demoledor|colapsa|plunges?|collapses?|chaos|catastroph|devastating)/.test(plano_(t))],
+  ['Cita cargada como título', t => /^\s*[«"“']/.test(t) || /:\s*[«"“][^»"”]{8,}[»"”]\s*$/.test(t)],
+  ['Novedad exagerada', t => /\b(historic[oa]s?|sin precedentes|nunca antes|revoluciona|bombazo|increible|impactante|unprecedented|game.?changer|shocking)\b/.test(plano_(t))],
+  ['Pregunta con respuesta conocida', t => /^\s*¿[^?]+\?\s*$/.test(t) || /^\s*(is|are|does|do|can|will|should)\b[^?]+\?\s*$/i.test(t)],
+  ['Contraste dramático', t => /,? pero (no|nadie|nunca|sin)\b|\bbut (not|no one|never)\b/.test(plano_(t))],
+];
+function senalesTitulo_(t) { return SENAL_REGLAS.filter(r => r[1](String(t || ''))).map(r => r[0]); }
+
+/**
+ * Notes of different outlets that tell the same event: a note joins the group whose notes it shares the most words
+ * with (3 in the headlines, or 2 there and 4 counting the bajadas), if it links to at least half of them.
+ * Same language only. Groups with 2+ outlets.
+ */
+function agruparPorPalabras_(notas, ahora) {
+  const grupos = [];
+  Object.keys(TIPOS).forEach(tipo => {
+    const desde = ahora.getTime() - (tipo === 'mundo' ? CONFIG.agruparHoras : 72) * 3600e3;
+    const ns = notas.filter(n => tipoNota_(n) === tipo && n.interes !== 'no' && fecha_(n.publicado) >= desde)
+      .sort((a, b) => fecha_(b.publicado) - fecha_(a.publicado));
+    const pal = new Map(ns.map(n => [n, { t: palabras_(n.titulo), x: palabras_(n.titulo + ' ' + String(n.bajada || '').slice(0, 200)) }]));
+    // a word weighs more the fewer notes use it: «eisenkot» or «terremoto» tell an event, «ataque» or «mejor» don't
+    const df = {}; pal.forEach(p => p.x.forEach(w => { df[w] = (df[w] || 0) + 1; }));
+    const N = Math.max(ns.length, 2), U = CONFIG.umbralTitulo[tipo] || 10, peso = w => Math.log(N / (df[w] || 1));
+    const puntos = (a, b) => { const m = {}; a.forEach(w => { m[w] = true; }); return b.reduce((s, w) => s + (m[w] ? peso(w) : 0), 0); };
+    const liga = (a, b) => {
+      if (a.medio === b.medio || String(a.idioma || 'es') !== String(b.idioma || 'es')) return false;
+      const t = puntos(pal.get(a).t, pal.get(b).t);
+      return t >= U || (t >= U * 0.55 && puntos(pal.get(a).x, pal.get(b).x) >= U * 1.5);
+    };
+    const gs = [];
+    ns.forEach(n => {
+      let mejor = null, mejorK = 0;
+      gs.forEach(g => { const k = g.filter(m => liga(n, m)).length; if (k && k * 2 >= g.length && k > mejorK) { mejor = g; mejorK = k; } });
+      if (mejor) mejor.push(n); else gs.push([n]);
+    });
+    gs.forEach(g => { if (medios_(g).length >= 2) grupos.push(g); });
+  });
+  return grupos;
+}
+
+/**
+ * The whole free run: every note gets a section and (if it has none) the outlet's bajada as summary; the groups become
+ * published stories. A story that keeps most of its notes from the last run keeps its id, a «descartada» and a hand-edited text.
+ */
+function sinIA_(notas, fuentes, previas, ahora) {
+  const secDe = {};
+  fuentes.forEach(f => { secDe[f.medio + '|' + tipoFuente_(f)] = f.seccion; });
+  notas.forEach(n => {
+    n.historia = '';
+    const tipo = tipoNota_(n), def = secDe[n.medio + '|' + tipo] || '';
+    if (SECCIONES.indexOf(n.seccion) < 0) n.seccion = tipo === 'mundo' ? seccionMundo_(n.titulo + ' ' + (n.bajada || ''), def) : (SEC_CULTURA.indexOf(def) >= 0 ? def : 'Tecnología');
+    if (!n.resumen) n.resumen = bajadaCorta_(n);
+    if (!n.interes) n.interes = tipo === 'mundo' && LIVIANOS_TITULO.test(String(n.titulo).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')) ? 'no' : 'si';
+  });
+  const usadas = {};
+  return agruparPorPalabras_(notas, ahora).map(ns => {
+    ns.sort((a, b) => fecha_(a.publicado) - fecha_(b.publicado));
+    const sen = ns.map(n => senalesTitulo_(n.titulo)), pal = ns.map(n => palabras_(n.titulo));
+    // the headline shown: the one that shares the most words with the rest, minus its sensationalism
+    let rep = 0, mejor = -1e9;
+    ns.forEach((n, i) => { const s = ns.reduce((acc, m, j) => acc + (i === j ? 0 : comunes_(pal[i], pal[j])), 0) - 2 * puntaje_(sen[i]); if (s > mejor) { mejor = s; rep = i; } });
+    const urls = {}; ns.forEach(n => { urls[n.url] = true; });
+    let prev = null, k = 0;
+    previas.forEach(h => { if (usadas[h.id]) return; const c = json_(h.fuentes, []).filter(f => urls[f.url]).length; if (c > k) { k = c; prev = h; } });
+    if (k * 2 < ns.length) prev = null;
+    const h = prev ? Object.assign({}, prev) : nuevaHistoria_(ns, ahora);
+    usadas[h.id] = true;
+    if (!esVerdadero_(h.editada)) {
+      const secs = {}; ns.forEach(n => { secs[n.seccion] = (secs[n.seccion] || 0) + 1; });
+      h.titulo = String(ns[rep].titulo).replace(/\.$/, '');
+      h.resumen = bajadaCorta_(ns[rep]);
+      h.contexto = ''; h.datos = '[]'; h.aca = '';
+      h.seccion = Object.keys(secs).sort((a, b) => secs[b] - secs[a])[0];
+    }
+    const fuera = h.estado === 'descartada';
+    h.estado = fuera ? 'descartada' : 'aprobada';
+    h.interes = fuera ? 'no' : 'si';
+    h.fuentes = JSON.stringify(ns.map((n, i) => ({ medio: n.medio, titulo: n.titulo, url: n.url, publicado: n.publicado, puntaje: puntaje_(sen[i]), senales: sen[i] })));
+    h.problemas = ''; h.verificada = ahora.toISOString(); h.analizadas = ns.length;
+    if (!prev || +prev.analizadas !== ns.length) h.actualizada = ahora.toISOString();
+    ns.forEach(n => { n.historia = h.id; });
+    return h;
+  });
+}
+
 // ───────────────────────────── pure helpers (also tested outside Apps Script) ─────────────────────────────
 
 function parsearFeed_(xml) {
@@ -889,4 +1040,4 @@ function escribir_(ss, nombre, cols, filas) {
   sh.getRange(2, 1, filas.length, cols.length).setValues(filas.map(o => cols.map(c => (o[c] === undefined || o[c] === null) ? '' : o[c])));
 }
 
-if (typeof module !== 'undefined') module.exports = { sinJuzgar_, juzgarInteres_, liviana_, LIVIANAS, SECCIONES, ejeDe_, parsearFeed_, normUrl_, relevancia_, puntaje_, aplicarGrupos_, aplicarAnalisis_, construirSalida_, nuevaHistoria_, seleccionarBloque_, sueltasSinProcesar_, procesarSueltas_, tipoNota_, tipoFuente_, limiteNota_, ESQUEMA_ANALIZAR, ESQUEMA_AGRUPAR, ESQUEMA_VERIFICAR, ESQUEMA_SUELTAS, SISTEMA_ANALIZAR, SISTEMA_SUELTAS, CONFIG, FUENTES_INICIALES };
+if (typeof module !== 'undefined') module.exports = { sinIA_, agruparPorPalabras_, senalesTitulo_, seccionMundo_, bajadaCorta_, palabras_, sinJuzgar_, juzgarInteres_, liviana_, LIVIANAS, SECCIONES, ejeDe_, parsearFeed_, normUrl_, relevancia_, puntaje_, aplicarGrupos_, aplicarAnalisis_, construirSalida_, nuevaHistoria_, seleccionarBloque_, sueltasSinProcesar_, procesarSueltas_, tipoNota_, tipoFuente_, limiteNota_, ESQUEMA_ANALIZAR, ESQUEMA_AGRUPAR, ESQUEMA_VERIFICAR, ESQUEMA_SUELTAS, SISTEMA_ANALIZAR, SISTEMA_SUELTAS, CONFIG, FUENTES_INICIALES };
