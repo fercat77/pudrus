@@ -5,7 +5,7 @@
  *   a page with a saved copy opens from it after a few seconds instead of hanging.
  * - Images and fonts: cached copy first, refreshed in the background.
  * - "Share to PUDRUS" (Android, installed app): receives the shared file at
- *   POST /share/, keeps it in a cache and opens the /share/ chooser.
+ *   POST /share/, keeps it in a cache and opens the /share/ chooser; shared text or a .txt goes to TABRUS.
  */
 const VERSION = 'pudrus-v2';
 const SHARE_CACHE = 'pudrus-share';
@@ -109,9 +109,18 @@ async function cacheFirst(req) {
 async function receiveShare(req) {
   try {
     const form = await req.formData();
-    const file = form.getAll('media').find(f => f && typeof f === 'object' && f.size);
+    const files = form.getAll('media').filter(f => f && typeof f === 'object' && f.size);
+    const file = files.find(f => /^(image|video)\//.test(f.type || ''));
     const cache = await caches.open(SHARE_CACHE);
     await cache.delete('/__shared-media');
+    // text (a selected tablature, a link) or a .txt: TABRUS takes it
+    const txtFile = files.find(f => f !== file && (/^text\//.test(f.type || '') || /\.txt$/i.test(f.name || '')));
+    const text = String(form.get('text') || ''), url = String(form.get('url') || ''), title = String(form.get('title') || '');
+    if (!file && (txtFile || text || url)) {
+      const body = txtFile ? await txtFile.text() : text;
+      await cache.put('/__shared-text', new Response(JSON.stringify({ title: title || (txtFile ? txtFile.name.replace(/\.txt$/i, '') : ''), text: body.slice(0, 200000), url }), { headers: { 'Content-Type': 'application/json' } }));
+      return Response.redirect('/lab/tabrus/?shared=1', 303);
+    }
     if (file) {
       await cache.put('/__shared-media', new Response(file, {
         headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-Filename': encodeURIComponent(file.name || 'shared') },

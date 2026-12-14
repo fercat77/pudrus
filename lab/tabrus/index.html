@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#050508">
+  <title>TABRUS — PUDRUS Lab</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&display=swap">
+  <script src="/js/theme.js" data-button="off"></script>
+  <link rel="stylesheet" href="tabrus.css?v=2">
+</head>
+<body>
+<header class="tb-bar">
+  <button class="tb-btn tb-back" id="backBtn" title="Volver a la biblioteca">‹</button>
+  <a class="tb-logo" href="/" title="PUDRUS.XYZ">TAB<span>RUS</span></a>
+  <input class="tb-search" id="search" type="search" placeholder="Buscar canción, artista o letra…" autocomplete="off" spellcheck="false">
+  <span class="tb-sp"></span>
+  <button class="tb-btn" id="newBtn" title="Pegar o escribir una canción">＋<span class="tb-lbl"> Nueva</span></button>
+  <button class="tb-btn" id="openBtn" title="Abrir archivos .txt (de TABRUS o cualquier tablatura)">⤒<span class="tb-lbl"> Abrir</span></button>
+  <button class="tb-btn tb-key" id="helpBtn" title="Cómo traer tablaturas, atajos y copia de seguridad">?</button>
+  <input type="file" id="fileIn" accept=".txt,text/plain" multiple hidden>
+</header>
+
+<main class="tb-main" id="main">
+  <aside class="tb-lib" id="lib">
+    <div class="tb-tabs">
+      <button class="tb-tab on" data-tab="songs">Canciones <b id="nSongs">0</b></button>
+      <button class="tb-tab" data-tab="lists">Listas <b id="nLists">0</b></button>
+    </div>
+    <div class="tb-sort" id="sortRow">
+      <label>Orden <select id="sortSel"><option value="recent">Recientes</option><option value="title">Título</option><option value="artist">Artista</option></select></label>
+    </div>
+    <ul class="tb-list" id="songList"></ul>
+    <div class="tb-lists" id="listPane" hidden>
+      <button class="tb-mini" id="newList">＋ Nueva lista</button>
+      <ul class="tb-list" id="listList"></ul>
+    </div>
+    <div class="tb-empty" id="libEmpty" hidden>
+      <p><b>Tu biblioteca está vacía.</b></p>
+      <p>Abrí una tablatura en LaCuerda, Cifra Club, Ultimate Guitar o cualquier sitio y tocá el botón <b>→ TABRUS</b> de tus marcadores. O pegá una con <b>＋ Nueva</b>.</p>
+      <button class="tb-btn tb-hi" id="emptyHelp">Instalar el botón →</button>
+    </div>
+  </aside>
+
+  <section class="tb-view" id="view">
+    <div class="tb-welcome" id="welcome">
+      <div class="tb-big">TAB<span>RUS</span></div>
+      <p>Tus tablaturas y cifras en un solo lugar: transponer, capo, diagramas, desplazamiento automático y modo escenario.</p>
+      <p class="tb-dim">Todo queda guardado en este navegador. Para pasarlas a otro equipo o a un amigo: ↗ Compartir.</p>
+    </div>
+
+    <div class="tb-song" id="song" hidden>
+      <div class="tb-head">
+        <div class="tb-titles">
+          <h1 id="sTitle"></h1>
+          <div class="tb-meta"><span id="sArtist"></span><a id="sSource" target="_blank" rel="noopener noreferrer"></a><span id="sKey" class="tb-keyinfo"></span></div>
+        </div>
+        <div class="tb-ctx" id="ctxNav" hidden>
+          <button class="tb-mini" id="prevSong" title="Canción anterior de la lista (←)">◀</button>
+          <span id="ctxPos"></span>
+          <button class="tb-mini" id="nextSong" title="Siguiente canción de la lista (→)">▶</button>
+        </div>
+      </div>
+
+      <div class="tb-tools" id="tools">
+        <div class="tb-grp" title="Cambiar el tono de toda la canción">
+          <span class="tb-gl">Tono</span>
+          <button class="tb-mini" id="tDown">−</button><b id="tVal">0</b><button class="tb-mini" id="tUp">+</button>
+        </div>
+        <div class="tb-grp" title="Capo: los acordes se muestran como las formas que tocás con el capo puesto; suena en el tono de arriba">
+          <span class="tb-gl">Capo</span>
+          <button class="tb-mini" id="cDown">−</button><b id="cVal">0</b><button class="tb-mini" id="cUp">+</button>
+        </div>
+        <div class="tb-grp tb-more">
+          <span class="tb-gl">Letra</span>
+          <button class="tb-mini" id="fDown" title="Más chica">A−</button><button class="tb-mini" id="fUp" title="Más grande">A+</button><button class="tb-mini" id="fFit" title="Ajustar al ancho de la pantalla">↔</button>
+        </div>
+        <div class="tb-grp tb-more">
+          <select id="instr" title="Diagramas de acordes"><option value="guitar">Guitarra</option><option value="ukulele">Ukelele</option><option value="none">Sin diagramas</option></select>
+          <select id="notation" title="Cómo se escriben los acordes"><option value="as">Notación original</option><option value="en">C D E…</option><option value="lat">Do Re Mi…</option></select>
+        </div>
+        <div class="tb-grp tb-scroll">
+          <button class="tb-btn tb-play" id="playBtn" title="Desplazamiento automático (Espacio)">▶</button>
+          <input type="range" id="speed" min="1" max="100" value="30" title="Velocidad (↑ ↓)">
+          <span id="speedVal" class="tb-dim">30</span>
+        </div>
+        <button class="tb-mini tb-moreBtn" id="moreBtn" title="Más opciones: letra, diagramas, notación">⋯</button>
+        <span class="tb-sp"></span>
+        <button class="tb-btn" id="stageBtn" title="Modo escenario: pantalla completa, letra grande (S)">⛶<span class="tb-lbl"> Escenario</span></button>
+        <button class="tb-btn" id="addListBtn" title="Agregar a una lista">＋<span class="tb-lbl"> Lista</span></button>
+        <button class="tb-btn" id="shareBtn" title="Mandar a un amigo: link o archivo">↗<span class="tb-lbl"> Compartir</span></button>
+        <button class="tb-btn" id="editBtn" title="Editar título, artista o texto">✎</button>
+      </div>
+
+      <div class="tb-diag" id="diag"></div>
+      <div class="tb-sheetwrap" id="sheetWrap"><pre class="tb-sheet" id="sheet"></pre></div>
+      <div class="tb-hud" id="hud"></div>
+    </div>
+  </section>
+</main>
+
+<div class="tb-pop" id="pop" hidden></div>
+
+<!-- editor -->
+<div class="tb-modal" id="editor" hidden>
+  <div class="tb-card tb-edit">
+    <h2 id="edTitle">Nueva canción</h2>
+    <div class="tb-row2">
+      <label>Título <input id="edName" maxlength="120" spellcheck="false"></label>
+      <label>Artista <input id="edArtist" maxlength="120" spellcheck="false"></label>
+    </div>
+    <label>Fuente (link, opcional) <input id="edSource" maxlength="500" spellcheck="false" placeholder="https://…"></label>
+    <label class="tb-grow">Texto (acordes arriba de la letra, o tablatura) <textarea id="edText" spellcheck="false" placeholder="Pegá acá la cifra o la tablatura…"></textarea></label>
+    <div class="tb-actions">
+      <button class="tb-btn tb-danger" id="edDelete">Borrar</button>
+      <span class="tb-sp"></span>
+      <button class="tb-btn" id="edCancel">Cancelar</button>
+      <button class="tb-btn tb-hi" id="edSave">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- help -->
+<div class="tb-modal" id="help" hidden>
+  <div class="tb-card tb-helpcard">
+    <button class="tb-x" id="helpClose" title="Cerrar">✕</button>
+    <h2>Traer tablaturas</h2>
+    <p><b>En la compu:</b> arrastrá este botón a la barra de marcadores. Después abrí cualquier tablatura (LaCuerda, Cifra Club, AcordesWeb, TusAcordes, Ultimate Guitar…) y tocá el marcador: la canción se abre acá, limpia y guardada.</p>
+    <p class="tb-bmrow"><a class="tb-bm" id="bookmarklet" href="#" title="Arrastralo a la barra de marcadores">→ TABRUS</a> <span class="tb-dim">← arrastralo (si no ves la barra: Ctrl+Shift+B)</span></p>
+    <p><b>En el celular:</b> creá un marcador cualquiera, editalo y pegá este código en lugar de la dirección; ponele de nombre <b>TABRUS</b>. Con la tablatura abierta, escribí «TABRUS» en la barra de direcciones y tocá el marcador.</p>
+    <p class="tb-bmrow"><button class="tb-btn tb-hi" id="copyBm">Copiar el código</button></p>
+    <p><b>Con «Compartir» (Android, con PUDRUS instalado como app):</b> seleccioná el texto de la tablatura, tocá Compartir → PUDRUS.</p>
+    <p><b>A mano:</b> ＋ Nueva y pegás. Los .txt (también los que te mandan) se abren con ⤒ Abrir o arrastrándolos a la página.</p>
+    <p class="tb-dim">Si el botón no encuentra la tablatura en un sitio, seleccioná el texto antes de tocarlo: toma lo seleccionado. Chordify no tiene cifras en texto: muestra los acordes como dibujos.</p>
+
+    <h2>Atajos</h2>
+    <ul class="tb-keys">
+      <li><kbd>Espacio</kbd> arranca / para el desplazamiento · <kbd>↑</kbd><kbd>↓</kbd> velocidad</li>
+      <li><kbd>←</kbd><kbd>→</kbd> canción anterior / siguiente de la lista</li>
+      <li><kbd>Re Pág</kbd><kbd>Av Pág</kbd> una pantalla (los pedales para pasar páginas mandan estas teclas)</li>
+      <li><kbd>+</kbd><kbd>−</kbd> tono · <kbd>S</kbd> escenario · <kbd>Esc</kbd> salir</li>
+      <li>En escenario, en el celular: tocá la pantalla para arrancar o parar.</li>
+    </ul>
+
+    <h2>Tu biblioteca</h2>
+    <p class="tb-dim">Queda en este navegador (si borrás los datos del sitio, se borra). Hacé una copia de vez en cuando:</p>
+    <p class="tb-bmrow"><button class="tb-btn" id="backupBtn">⤓ Copia de seguridad (.txt)</button> <button class="tb-btn" id="themeBtn">◐ Tema claro</button></p>
+    <p class="tb-dim">Las tablaturas son de sus autores y de quienes las transcribieron en cada sitio: TABRUS es para tu uso y el de tus amigos, no para publicarlas.</p>
+  </div>
+</div>
+
+<!-- share / add to list -->
+<div class="tb-modal" id="menu" hidden>
+  <div class="tb-card tb-menucard">
+    <button class="tb-x" id="menuClose" title="Cerrar">✕</button>
+    <h2 id="menuTitle"></h2>
+    <div id="menuBody"></div>
+  </div>
+</div>
+
+<div class="tb-toast" id="toast" hidden></div>
+<div class="tb-drop" id="drop" hidden>Soltá los .txt para agregarlos</div>
+
+<script src="chords.js?v=2"></script>
+<script src="tabrus.js?v=2"></script>
+</body>
+</html>
