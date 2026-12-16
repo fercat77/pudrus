@@ -19,6 +19,7 @@
   "shortcuts": [
     { "name": "Cámara FX", "url": "/tools/camera-fx/", "icons": [{ "src": "/assets/icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Glitch FX", "url": "/tools/glitch/", "icons": [{ "src": "/assets/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "TABRUS", "short_name": "TABRUS", "description": "Tu cancionero de tablaturas", "url": "/lab/tabrus/", "icons": [{ "src": "/lab/tabrus/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
     { "name": "Galería", "url": "/gallery/", "icons": [{ "src": "/assets/icons/icon-192.png", "sizes": "192x192" }] }
   ],
   "share_target": {

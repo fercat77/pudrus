@@ -3,16 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="TABRUS: tu cancionero de tablaturas y cifras. Traé la canción de la página que estás leyendo con un marcador o con Compartir, y tocala con transponer, capo, diagramas de acordes, desplazamiento automático y modo escenario. Gratis, sin cuentas: todo queda en tu navegador.">
+  <meta property="og:title" content="TABRUS — tu cancionero de tablaturas">
+  <meta property="og:description" content="Traé tablaturas y cifras de la página que estás leyendo y tocalas con transponer, capo, diagramas, desplazamiento automático y modo escenario. Gratis y sin cuentas.">
+  <meta property="og:type" content="website">
   <meta name="theme-color" content="#050508">
-  <title>TABRUS — PUDRUS Lab</title>
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <title>TABRUS — cancionero de tablaturas · PUDRUS</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&display=swap">
   <script src="/js/theme.js" data-button="off"></script>
-  <link rel="stylesheet" href="tabrus.css?v=3">
+  <link rel="stylesheet" href="tabrus.css?v=4">
 </head>
 <body>
 <header class="tb-bar">
@@ -42,8 +47,8 @@
     </div>
     <div class="tb-empty" id="libEmpty" hidden>
       <p><b>Tu biblioteca está vacía.</b></p>
-      <p>Abrí una tablatura en LaCuerda, Cifra Club, Ultimate Guitar o cualquier sitio y tocá el botón <b>→ TABRUS</b> de tus marcadores. O pegá una con <b>＋ Nueva</b>.</p>
-      <button class="tb-btn tb-hi" id="emptyHelp">Instalar el botón →</button>
+      <p>Abrí una tablatura en LaCuerda, Cifra Club, Ultimate Guitar o cualquier sitio y tocá el botón <b>🎸 TABRUS</b> de tus marcadores. O pegá una con <b>＋ Nueva</b>.</p>
+      <button class="tb-btn tb-hi" id="emptyHelp">🎸 Instalar el botón</button>
     </div>
   </aside>
 
@@ -51,7 +56,13 @@
     <div class="tb-welcome" id="welcome">
       <div class="tb-big">TAB<span>RUS</span></div>
       <p>Tus tablaturas y cifras en un solo lugar: transponer, capo, diagramas, desplazamiento automático y modo escenario.</p>
-      <p class="tb-dim">Todo queda guardado en este navegador. Para pasarlas a otro equipo o a un amigo: ↗ Compartir.</p>
+      <ol class="tb-steps">
+        <li><b>Instalá el botón 🎸 TABRUS</b> en tus marcadores (una sola vez).</li>
+        <li><b>Abrí una canción</b> en LaCuerda, Cifra Club, AcordesWeb, Ultimate Guitar o el sitio que uses.</li>
+        <li><b>Tocá el marcador:</b> la canción aparece acá, limpia y guardada. En Android también podés seleccionar el texto y elegir Compartir → PUDRUS.</li>
+      </ol>
+      <p><button class="tb-btn tb-hi" id="welcomeHelp">🎸 Instalar el botón</button> <button class="tb-btn" id="welcomeNew">＋ Pegar una canción</button></p>
+      <p class="tb-dim">Gratis y sin cuentas: todo queda guardado en este navegador. Para pasar tus canciones a otro equipo o a un amigo, usá ↗ Compartir.</p>
     </div>
 
     <div class="tb-song" id="song" hidden>
@@ -131,8 +142,8 @@
     <button class="tb-x" id="helpClose" title="Cerrar">✕</button>
     <h2>Traer tablaturas</h2>
     <p><b>En la compu:</b> arrastrá este botón a la barra de marcadores. Después abrí cualquier tablatura (LaCuerda, Cifra Club, AcordesWeb, TusAcordes, Ultimate Guitar…) y tocá el marcador: la canción se abre acá, limpia y guardada.</p>
-    <p class="tb-bmrow"><a class="tb-bm" id="bookmarklet" href="#" title="Arrastralo a la barra de marcadores">→ TABRUS</a> <span class="tb-dim">← arrastralo (si no ves la barra: Ctrl+Shift+B)</span></p>
-    <p><b>En el celular:</b> creá un marcador cualquiera, editalo y pegá este código en lugar de la dirección; ponele de nombre <b>TABRUS</b>. Con la tablatura abierta, escribí «TABRUS» en la barra de direcciones y tocá el marcador.</p>
+    <p class="tb-bmrow"><a class="tb-bm" id="bookmarklet" href="#" title="Arrastralo a la barra de marcadores">🎸 TABRUS</a> <span class="tb-dim">← arrastralo (si no ves la barra: Ctrl+Shift+B)</span></p>
+    <p><b>En el celular:</b> creá un marcador cualquiera, editalo y pegá este código en lugar de la dirección; ponele de nombre <b>🎸 TABRUS</b> (la guitarra te ayuda a reconocerlo entre tus marcadores). Con la tablatura abierta, escribí «TABRUS» en la barra de direcciones y tocá el marcador.</p>
     <p class="tb-bmrow"><button class="tb-btn tb-hi" id="copyBm">Copiar el código</button></p>
     <p><b>Con «Compartir» (Android, con PUDRUS instalado como app):</b> seleccioná el texto de la tablatura, tocá Compartir → PUDRUS.</p>
     <p><b>A mano:</b> ＋ Nueva y pegás. Los .txt (también los que te mandan) se abren con ⤒ Abrir o arrastrándolos a la página.</p>
@@ -167,6 +178,6 @@
 <div class="tb-drop" id="drop" hidden>Soltá los .txt para agregarlos</div>
 
 <script src="chords.js?v=2"></script>
-<script src="tabrus.js?v=3"></script>
+<script src="tabrus.js?v=4"></script>
 </body>
 </html>

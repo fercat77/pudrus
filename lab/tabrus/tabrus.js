@@ -448,6 +448,7 @@
     setTimeout(() => (s ? $('#edText') : $('#edName')).focus(), 30);
   }
   $('#newBtn').addEventListener('click', () => openEditor(null));
+  $('#welcomeNew').addEventListener('click', () => openEditor(null));
   $('#editBtn').addEventListener('click', () => cur && openEditor(cur));
   $('#edCancel').addEventListener('click', () => { $('#editor').hidden = true; });
   $('#edSave').addEventListener('click', () => {
@@ -703,6 +704,7 @@
   document.querySelectorAll('.tb-modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.hidden = true; }));
   $('#helpBtn').addEventListener('click', () => { $('#help').hidden = false; });
   $('#emptyHelp').addEventListener('click', () => { $('#help').hidden = false; });
+$('#welcomeHelp').addEventListener('click', () => { $('#help').hidden = false; });
   $('#helpClose').addEventListener('click', closeModals);
   $('#menuClose').addEventListener('click', closeModals);
   $('#backupBtn').addEventListener('click', () => {

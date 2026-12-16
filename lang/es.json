@@ -21,7 +21,7 @@
     "d3": "NoticIAs",
     "d3s": "Cultura digital y el mundo real",
     "d4": "Labs",
-    "d4s": "Visuales, música y partículas"
+    "d4s": "Visuales, música y tablaturas"
   },
   "work": {
     "sectionTag": "◈ 05 — Trabajo",
@@ -621,6 +621,8 @@
     "syndrus": "Caja de ritmos, sintetizador, arpegios y anillos euclidianos para techno, psytrance y house, con dos decks, efectos de pista y grabación del set.",
     "partrusKind": "Partículas",
     "partrus": "Cientos de miles de partículas en la placa de video, armadas con nodos: emisores, remolinos, turbulencia. Lo que armás se usa en NODRUS.",
-    "note": "⚠ Experimental · para compu con teclado y mouse. En el celular se abren, pero no se usan bien."
+    "tabrusKind": "Tablaturas",
+    "tabrus": "Tu cancionero de tablaturas y cifras: con un marcador traés la canción de la página que estás leyendo, y la tocás con transponer, capo, diagramas, desplazamiento automático y modo escenario. Anda en celular y tablet.",
+    "note": "⚠ Experimental · NODRUS, SYNDRUS y PARTRUS son para compu con teclado y mouse. TABRUS anda también en el celular."
   }
 }

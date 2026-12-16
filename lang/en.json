@@ -21,7 +21,7 @@
     "d3": "NoticIAs",
     "d3s": "Digital culture and the real world",
     "d4": "Labs",
-    "d4s": "Visuals, music and particles"
+    "d4s": "Visuals, music and tabs"
   },
   "work": {
     "sectionTag": "◈ 05 — Work",
@@ -621,6 +621,8 @@
     "syndrus": "Drum machine, synth, arpeggios and euclidean rings for techno, psytrance and house, with two decks, performance effects and set recording.",
     "partrusKind": "Particles",
     "partrus": "Hundreds of thousands of particles on the graphics card, built with nodes: emitters, swirls, turbulence. What you build can be used in NODRUS.",
-    "note": "⚠ Experimental · for a computer with keyboard and mouse. They open on a phone, but are hard to use."
+    "tabrusKind": "Tabs",
+    "tabrus": "Your songbook for tabs and chord sheets: a bookmark brings in the song from the page you are reading, then play it with transpose, capo, chord diagrams, autoscroll and stage mode. Works on phones and tablets.",
+    "note": "⚠ Experimental · NODRUS, SYNDRUS and PARTRUS are for a computer with keyboard and mouse. TABRUS also works on a phone."
   }
 }
