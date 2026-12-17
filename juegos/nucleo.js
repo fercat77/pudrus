@@ -35,7 +35,7 @@ in vec3 vP; in vec3 vN; in vec2 vUV; in vec4 vI;
 uniform vec3 u_eye; uniform float u_time, u_psy;
 uniform vec4 u_lp[16]; uniform vec4 u_lc[16]; uniform int u_nl;
 uniform vec4 u_rc[16];
-uniform vec4 u_rp[16];   // each room's patterns: x = floor, y = walls (0 grid, 1 hexagons, 2 diamonds, 3 panels, 4 triangles)
+uniform vec4 u_rp[16]; uniform float u_zone;   // each room's patterns: x = floor, y = walls (0 grid, 1 hexagons, 2 diamonds, 3 panels, 4 triangles)
 out vec4 o;
 const float CS = 2.0;
 float line(float x, float w) { float d = abs(fract(x + 0.5) - 0.5); float fw = fwidth(x); return (1.0 - smoothstep(w, w + fw * 1.5, d)) * clamp(1.2 - fw * 3.0, 0.0, 1.0); }
@@ -92,11 +92,18 @@ void main() {
     col += u_lc[i].rgb * att * (diff * 0.45 + spec);
     em += att * diff * 0.5;
   }
+  int zn = int(u_zone + 0.5);   // the zone (every 5 levels): 1 flooded, 2 crystal, 3 the dark
+  if (zn == 1 && kind < 0.5) em += 0.35 * pow(0.5 + 0.5 * sin(vP.x * 1.7 + sin(vP.z * 1.3 + u_time * 1.1) * 2.0 + u_time * 1.4), 8.0);   // ripples of light on the water
+  if (zn == 2 && kind > 1.5) { vec2 cc = floor(vec2(vUV.x, vUV.y) * 3.0); float hh = fract(sin(dot(cc, vec2(12.9898, 78.233))) * 43758.5453); em += step(0.93, hh) * pow(0.5 + 0.5 * sin(u_time * 3.0 + hh * 40.0), 6.0) * 2.5; }   // glints in the crystal
+  if (zn == 3) em *= mix(0.07, 1.0, smoothstep(13.0, 3.0, dist));   // the dark: only what is near you
   vec3 neon = rc.rgb;
   if (u_psy > 0.0) neon = mix(neon, max(hueShift(neon, u_time * 0.07 + (vP.x + vP.z) * 0.03 + vP.y * 0.06), 0.0), u_psy);   // the colours drift into a rainbow
   col += neon * em * rc.a;
   float fog = exp(-dist * 0.04);
   vec3 fogc = vec3(0.006, 0.0, 0.014) + max(hueShift(vec3(0.05, 0.0, 0.08), u_time * 0.05), 0.0) * u_psy;
+  if (zn == 1) { fog = exp(-dist * 0.06); fogc = vec3(0.0, 0.03, 0.045); col += vec3(0.0, 0.02, 0.03) * (kind < 0.5 ? 1.0 : 0.3); }
+  else if (zn == 2) fogc = vec3(0.03, 0.02, 0.05);
+  else if (zn == 3) { fog = exp(-dist * 0.09); fogc = vec3(0.0); }
   o = vec4(col * fog + fogc * (1.0 - fog), 1.0);
 }`;
   const ENT_VS = `#version 300 es
@@ -299,6 +306,26 @@ void main() {
   const CS = 2;   // a cell, in world units
   const PAL = [[0, 0.85, 1], [0.25, 0.45, 1], [0.66, 0.32, 1], [0.1, 1, 0.65], [1, 0.32, 0.85]];   // cyan, blue, violet, mint, pink
   const CORR = 15;   // the corridors' palette slot
+  // every 5 levels (after each boss) the structure changes: its colours, its light, its music
+  const ZONES = [['Neón', 'Neon'], ['Zona inundada', 'Flooded zone'], ['Zona de cristal', 'Crystal zone'], ['Zona oscura', 'Dark zone']];
+  const ZPAL = [PAL,
+    [[0, 0.75, 0.85], [0.1, 0.55, 1], [0.2, 0.9, 0.75], [0.35, 1, 0.9], [0.05, 0.4, 0.8]],   // flooded: teal and sea blue
+    [[1, 0.6, 0.95], [0.75, 0.7, 1], [0.95, 0.95, 1], [0.6, 0.9, 1], [1, 0.45, 0.7]],   // crystal: pale pinks, lilac, white
+    [[1, 0.35, 0.1], [0.9, 0.12, 0.15], [1, 0.6, 0.15], [0.7, 0.2, 0.5], [1, 0.25, 0.3]]];   // the dark: embers
+  const ZCORR = [[0, 0.62, 0.95], [0, 0.7, 0.75], [0.85, 0.75, 1], [0.8, 0.25, 0.1]];
+  // the workshop: shards earned at the end of every run buy upgrades that stay (only in «Run»: the shared seeds stay fair)
+  const META = [
+    { id: 'vida', ic: '✚', n: ['Blindaje', 'Plating'], d: ['+10 de energía máxima desde el principio', '+10 max energy from the start'], cost: [12, 25, 45] },
+    { id: 'dmg', ic: '✦', n: ['Núcleo templado', 'Tempered core'], d: ['Tus disparos pegan un 8 % más', 'Your shots deal 8% more'], cost: [15, 30, 55] },
+    { id: 'pick', ic: '❖', n: ['Cuarta opción', 'Fourth choice'], d: ['Al elegir mejora ves 4 en vez de 3', 'You see 4 upgrades to choose from instead of 3'], cost: [60] },
+    { id: 'rayo', ic: '⌇', n: ['Empezar con el Rayo', 'Start with the Beam'], d: ['El Rayo desde el nivel 1', 'The Beam from level 1'], cost: [70] },
+    { id: 'rebote', ic: '⤳', n: ['Empezar con el Rebote', 'Start with the Bounce'], d: ['El Rebote desde el nivel 1', 'The Bounce from level 1'], cost: [100] },
+  ];
+  const metaStore = () => { const N = J.store.nucleo = J.store.nucleo && Array.isArray(J.store.nucleo.runs) ? J.store.nucleo : { runs: [] }; N.meta = N.meta || {}; N.frag = N.frag || 0; return N; };
+  // the weekly challenge: one seed from Monday to Sunday, a ranking among friends that travels in links
+  const weekKey = (d = new Date()) => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y = t.getUTCFullYear(); return y + '-' + Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7); };
+  const weekStore = () => { const N = metaStore(), k = weekKey(); if (!N.week || N.week.k !== k) N.week = { k, best: 0, lv: 0, tries: 0, rivals: [] }; return N.week; };
+  const cleanName = t => String(t || '').replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 14);
   // the patterns appear level by level: grid → panels → hexagons → diamonds → triangles → ripples → spirals → melting honeycomb
   const UNLOCK = [0, 3, 1, 2, 4, 5, 6, 7];
   const pickOf = (pool, rnd) => pool[Math.floor(rnd() * pool.length)];
@@ -516,13 +543,24 @@ void main() {
         'Destroy the cores and reach the exit. ' + (t ? 'Stick to move, drag to look, buttons to shoot.' : 'W A S D and mouse; click to shoot.'));
     },
     better: 'high', fmt: n => Number(n).toLocaleString(J.LOCALE),
-    options: [['libre', tr('Partida', 'Run')], ['hoy', tr('Semilla del día', 'Daily seed')], ['multi', tr('En red', 'Online')], ['visual', tr('Modo visual', 'Visual mode')]], dayOption: 'hoy',
+    options: [['libre', tr('Partida', 'Run')], ['hoy', tr('Semilla del día', 'Daily seed')], ['semana', tr('Desafío semanal', 'Weekly challenge')], ['multi', tr('En red', 'Online')], ['visual', tr('Modo visual', 'Visual mode')]], dayOption: 'hoy',
     startNote(flag) {   // #nucleo/s<code>: a friend's seed · #nucleo/dia: today's seed
-      const m = /^s([0-9a-z]{1,8})$/i.exec(flag || ''), p = el('p', 'jg-note'), mm = /^m([a-z]{4})$/i.exec(flag || '');
+      const m = flag !== 'semana' && /^s([0-9a-z]{1,8})$/i.exec(flag || ''), p = el('p', 'jg-note'), mm = /^m([a-z]{4})$/i.exec(flag || '');
       if (mm) { p.textContent = tr(`Te invitaron a la sala ${mm[1].toUpperCase()}: Núcleo en red`, `You were invited to room ${mm[1].toUpperCase()}: Core online`); return { option: 'multi', el: p }; }
       if (m) { p.textContent = tr(`Semilla compartida ${m[1].toUpperCase()}: el mismo mapa que jugó quien te pasó el link`, `Shared seed ${m[1].toUpperCase()}: the same map whoever sent you the link played`); return { option: 's' + m[1].toLowerCase(), el: p }; }
+      const wm = /^w(\d{4}-\d{1,2})\.([0-9a-z]{1,8})\.(\d{1,3})\.(.{1,40})$/i.exec(flag || '');
+      if (wm) {   // a friend's weekly result: beat it
+        const nm = cleanName(decodeURIComponent(wm[4]).replace(/_/g, ' ')) || '?', sc = parseInt(wm[2], 36) || 0, lv = +wm[3];
+        if (wm[1] === weekKey()) {
+          const Wk = weekStore(), r = Wk.rivals.find(x => x.n === nm); if (r) { if (sc > r.s) { r.s = sc; r.l = lv; } } else Wk.rivals.push({ n: nm, s: sc, l: lv }); J.save();
+          p.textContent = tr(`${nm} hizo ${sc.toLocaleString(J.LOCALE)} puntos (nivel ${lv}) en el desafío de esta semana: superalo`, `${nm} scored ${sc.toLocaleString(J.LOCALE)} points (level ${lv}) in this week’s challenge: beat it`);
+        } else p.textContent = tr('Ese desafío semanal ya terminó: este es el de esta semana', 'That weekly challenge is over: this is this week’s');
+        return { option: 'semana', el: p };
+      }
+      if (flag === 'semana') { p.textContent = tr('Desafío semanal: el mismo mapa para todos hasta el domingo', 'Weekly challenge: the same map for everyone until Sunday'); return { option: 'semana', el: p }; }
       if (flag === 'dia') { p.textContent = tr('Semilla del día: hoy todos juegan el mismo mapa', 'Daily seed: today everyone plays the same map'); return { option: 'hoy', el: p }; }
-      p.textContent = tr('Partida: mapa nuevo · Semilla del día: el mismo para todos · En red: de 2 a 4 · Modo visual: juega solo, para mirar', 'Run: a new map · Daily seed: the same for everyone · Online: 2 to 4 · Visual mode: it plays itself, to watch');
+      p.textContent = tr('Partida: mapa nuevo · Semilla del día: el mismo para todos · En red: de 2 a 4 · Modo visual: juega solo, para mirar · Semanal: el mismo mapa toda la semana, con ranking entre amigos', 'Run: a new map · Daily seed: the same for everyone · Online: 2 to 4 · Visual mode: it plays itself, to watch · Weekly: the same map all week, with a ranking among friends');
+      const N = metaStore(); if (N.frag || Object.keys(N.meta).length) p.append(el('span', 'nc-mnote', tr(` ◆ ${N.frag} fragmentos para el taller (se ve al terminar una partida)`, ` ◆ ${N.frag} shards for the workshop (shown when a run ends)`)));
       return { el: p };
     },
     start: ctx => run(ctx),
@@ -637,7 +675,7 @@ void main() {
     /* ── sound: a tiny synth (effects) and a generated soundtrack that rises with the fight ── */
     const MUTE_KEY = 'pudrus_nucleo_mute';
     let muted = false; try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch (e) { /* private mode */ }
-    const OPT_KEY = 'pudrus_nucleo_opts', OPT0 = { sensT: 1, sensM: 1, sensP: 1, invY: false, fov: 76, vol: 1, mus: 1, sfx: 1, shake: 1, psyFx: 1, quality: 'auto', btn: 1 };
+    const OPT_KEY = 'pudrus_nucleo_opts', OPT0 = { sensT: 1, sensM: 1, sensP: 1, invY: false, aimT: 1, autoFire: false, fov: 76, vol: 1, mus: 1, sfx: 1, shake: 1, psyFx: 1, quality: 'auto', btn: 1 };
     const O = { ...OPT0 }; try { Object.assign(O, JSON.parse(localStorage.getItem(OPT_KEY) || '{}')); } catch (e) { /* private mode */ }
     const saveOpts = () => { try { localStorage.setItem(OPT_KEY, JSON.stringify(O)); } catch (e) { /* private mode */ } };
     const lookSens = () => (touch ? 0.0042 * O.sensT : 0.0022 * O.sensM), FOV = () => O.fov * Math.PI / 180;
@@ -702,14 +740,14 @@ void main() {
     function musicTick() {
       if (!A || A.state !== 'running' || muted) return;
       const style = S.boss && S.boss.alive && S.boss.awake ? 'boss' : S.mode === 'fold' ? 'fold' : 'level', psy = S.psy || 0;
-      const bpm = style === 'fold' ? 138 : style === 'boss' ? 142 : 124 + psy * 8, t0 = A.currentTime, sp = 60 / bpm / 4;
+      const bpm = style === 'fold' ? 138 : style === 'boss' ? 142 : 124 + psy * 8 + [0, -12, 6, -6][zoneOf(S.level)], t0 = A.currentTime, sp = 60 / bpm / 4;
       if (echo) {
         echo.delayTime.setTargetAtTime(60 / bpm * (style === 'fold' ? 0.5 : 0.75), t0, 0.3);
         echoFb.gain.setTargetAtTime(Math.min(0.62, 0.12 + psy * 0.42 + (style === 'fold' ? 0.12 : 0)), t0, 0.5);
-        echoWet.gain.setTargetAtTime(0.04 + psy * 0.42 + (style === 'fold' ? 0.18 : 0), t0, 0.5);
+        echoWet.gain.setTargetAtTime(0.04 + psy * 0.42 + (style === 'fold' ? 0.18 : 0) + [0, 0.18, 0.06, 0.22][zoneOf(S.level)], t0, 0.5);
       }
       // deeper = stranger scales: pentatonic → phrygian → whole tone
-      const sc = psy > 0.8 ? SCALES.whole : psy > 0.45 ? SCALES.phryg : SCALES.pent;
+      const sc = psy <= 0.8 && zoneOf(S.level) === 3 ? SCALES.phryg : psy > 0.8 ? SCALES.whole : psy > 0.45 ? SCALES.phryg : SCALES.pent;
       const note = deg => { const n = sc.length, d = ((deg % n) + n) % n; return 2 ** ((sc[d] + 12 * Math.floor(deg / n)) / 12); };
       if (MU.next < t0) MU.next = t0 + 0.05;
       while (MU.next < t0 + 0.12) {
@@ -771,11 +809,14 @@ void main() {
     /* ── state ── */
     // online (ctx.net, from nucleo-net.js): the host keeps the world; a guest shows it and moves its own body
     const NET = ctx.net || null, VS = !!NET && NET.mode === 'vs', NHOST = !!NET && NET.role === 'host', GUEST = !!NET && NET.role === 'guest', VS_GOAL = 10;
-    const shared = /^s([0-9a-z]{1,8})$/i.exec(ctx.flag || ''), mode = NET ? NET.mode : shared ? 'seed' : ctx.option === 'hoy' ? 'hoy' : 'libre';
-    const seed = NET ? NET.seed >>> 0 : shared ? parseInt(shared[1], 36) >>> 0 : HOST ? Math.floor(ctx.rnd() * 4294967296) : mode === 'hoy' ? J.hashStr(J.dayKey() + ':nucleo') : Math.floor(ctx.rnd() * 4294967296);
+    const shared = ctx.flag !== 'semana' && /^s([0-9a-z]{1,8})$/i.exec(ctx.flag || ''), mode = NET ? NET.mode : shared ? 'seed' : ctx.option === 'hoy' ? 'hoy' : ctx.option === 'semana' ? 'semana' : 'libre';
+    const seed = NET ? NET.seed >>> 0 : shared ? parseInt(shared[1], 36) >>> 0 : HOST ? Math.floor(ctx.rnd() * 4294967296) : mode === 'hoy' ? J.hashStr(J.dayKey() + ':nucleo') : mode === 'semana' ? J.hashStr(weekKey() + ':nucleo-semana') : Math.floor(ctx.rnd() * 4294967296);
     const seedCode = seed.toString(36).toUpperCase();
     const S = { level: 1, score: 0, kills: 0, hp: 100, t: 0, time: 0, demo: DEMO, levelT: 0, noGun: false, state: 'play', M: null, psy: 0, errat: 0, npc: null, canTalk: false, talk: null, mode: '3d', portal: null, fold: null, fx: 0, enemies: [], bolts: [], orbs: [], parts: [], flashes: [], pickups: [], cores: [], exit: null, seen: null, roomGlow: [], flow: null, flowCell: -1, endT: 0, eid: 0, oid: 0, pid: 0, lastBy: '' };
     const pl = { x: 0, z: 0, vx: 0, vz: 0, yaw: 0, pitch: 0, dashT: 0, dashCd: 0, hurtT: 0, shake: 0, fireCd: 0, recoil: 0, bob: 0, roll: 0, fov: 1.32, weapon: 0, swap: 0, owned: [true, true, false, false], beamT: 0, up: {}, lastHurt: -9, dashMax: 0.9, dashId: 0 };
+    const MP = mode === 'libre' && !NET && !DEMO ? metaStore().meta : {}, mN = id => MP[id] || 0;   // the workshop's upgrades
+    if (mN('rayo')) pl.owned[2] = true; if (mN('rebote')) pl.owned[3] = true;
+    const zoneOf = l => (VS ? 0 : Math.floor((l - 1) / 5) % 4);
     const K = {}; let firing = false, mx = 0, my = 0;
     const EYE = 1.6;
     function isSolid(i, j) { const M = S.M; return i < 0 || j < 0 || i >= M.W || j >= M.H || M.grid[j * M.W + i] === 1; }
@@ -811,7 +852,7 @@ void main() {
     const HP = { drone: 2, shoot: 4, split: 5, mini: 1, phase: 3 }, PTS = { drone: 100, shoot: 150, split: 200, mini: 50, phase: 180 };
     const COL = { drone: [1, 0.16, 0.24], shoot: [1, 0.55, 0.08], split: [1, 0.92, 0.2], mini: [1, 0.3, 0.3], phase: [0.8, 0.35, 1] };
     function spawnEnemy(type, x, z, awake) {
-      const e = { type, x, z, y: type === 'shoot' ? 2.1 : 1.3, hp: HP[type] + Math.floor((S.level - 1) * (type === 'mini' ? 0 : 0.4)), r: type === 'mini' ? 0.3 : type === 'split' ? 0.55 : 0.45, awake: !!awake, cd: 1 + Math.random(), flash: 0, t: Math.random() * 10, vx: 0, vz: 0, seed: Math.random() * 100, calmT: 0, id: ++S.eid };
+      const e = { type, x, z, y: type === 'shoot' ? 2.1 : 1.3, hp: HP[type] + Math.floor((S.level - 1) * (type === 'mini' ? 0 : 0.4)) + (zoneOf(S.level) === 2 && type !== 'mini' ? 1 : 0), r: type === 'mini' ? 0.3 : type === 'split' ? 0.55 : 0.45, awake: !!awake, cd: 1 + Math.random(), flash: 0, t: Math.random() * 10, vx: 0, vz: 0, seed: Math.random() * 100, calmT: 0, id: ++S.eid };
       S.enemies.push(e); return e;
     }
     function loadLevel() {
@@ -863,6 +904,7 @@ void main() {
       let best = 0, bl = -1; for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2, dx = Math.sin(a), dz = -Math.cos(a); let l = 0; while (l < 30 && !solidAt(pl.x + dx * l, pl.z + dz * l)) l += 0.5; if (l > bl) { bl = l; best = a; } } pl.yaw = best;
       if (NET) netLevel(M);
       revealRoom(0);
+      if (!VS && S.level > 1 && (S.level - 1) % 5 === 0) setTimeout(() => toast(tr('Entrás en: ', 'Entering: ') + tr(...ZONES[zoneOf(S.level)]), 4), 1800);
       paintCores(); paintHud();
     }
     function revealRoom(k) { const M = S.M, r = M.rooms[k]; for (let y = r.y - 1; y <= r.y + r.h; y++) for (let x = r.x - 1; x <= r.x + r.w; x++) if (x >= 0 && y >= 0 && x < M.W && y < M.H) S.seen[y * M.W + x] = 1; }
@@ -1000,16 +1042,17 @@ void main() {
       PAD.prev = gp.buttons.map(x => x.pressed || x.value > 0.5);
     }
     // with a gamepad the sight leans a little towards what is right next to it
-    function assist(dt) {
-      const B = basis(pl.yaw, pl.pitch, 0); let best = null, ba = 0.09;
+    function assist(dt, s = 1) {   // s: 1 soft, 2 strong (touch); returns how far off the nearest target is (radians)
+      const B = basis(pl.yaw, pl.pitch, 0); let best = null, ba = s === 2 ? 0.26 : touch ? 0.15 : 0.09;
       const consider = (x, y, z) => { const dx = x - pl.x, dy = y - EYE, dz = z - pl.z, d = Math.hypot(dx, dy, dz); if (d > 26 || d < 0.5) return; const c = (dx * B.f[0] + dy * B.f[1] + dz * B.f[2]) / d, a = Math.acos(Math.min(1, c)); if (a < ba && los(pl.x, pl.z, x, z)) { ba = a; best = [dx, dy, dz]; } };
       S.enemies.forEach(e => { if (!e.dead && e.awake) consider(e.x, e.y, e.z); });
       S.cores.forEach(c => { if (c.alive && !c.fold) consider(c.x, c.y, c.z); });
       if (S.boss && S.boss.alive && !S.boss.fold) (S.boss.bodies || [S.boss]).forEach(b => { if (b.alive !== false) consider(b.x, b.y, b.z); });
-      if (!best) return;
+      if (!best) return 9;
       let dyaw = Math.atan2(best[0], -best[2]) - pl.yaw; dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw));
-      const dp = Math.atan2(best[1], Math.hypot(best[0], best[2])) - pl.pitch, k = Math.min(1, dt * 5);
+      const dp = Math.atan2(best[1], Math.hypot(best[0], best[2])) - pl.pitch, k = Math.min(1, dt * (s === 2 ? 8 : 5));
       pl.yaw += dyaw * k; pl.pitch += dp * k;
+      return ba;
     }
     function pause(on) {
       if (S.state === 'dead' || S.state === 'over') return;
@@ -1053,6 +1096,8 @@ void main() {
       if (PAD.on || !touch) range('sensP', tr('Sensibilidad del joystick', 'Gamepad sensitivity'), 0.3, 3, 0.05, xv);
       check('invY', tr('Invertir el eje vertical', 'Invert vertical look'));
       if (touch) range('btn', tr('Tamaño de los botones', 'Button size'), 0.7, 1.5, 0.05, pct, paintBtnSize);
+      if (touch) choice('aimT', tr('Apuntado asistido', 'Aim assist'), [[0, tr('no', 'off')], [1, tr('suave', 'soft')], [2, tr('fuerte', 'strong')]]);
+      if (touch) check('autoFire', tr('Disparo automático (cuando la mira pasa por un enemigo)', 'Auto fire (when the sight is on an enemy)'));
       sect(tr('Sonido', 'Sound'));
       const gains = () => { if (master) { master.gain.value = muted ? 0 : 0.7 * O.vol; sfx.gain.value = 0.9 * O.sfx; mus.gain.value = 0.32 * O.mus; } };
       range('vol', tr('Volumen general', 'Master volume'), 0, 1, 0.05, pct, gains);
@@ -1486,13 +1531,14 @@ void main() {
       { id: 'split', ic: '⁂', n: ['Rebote que se divide', 'Splitting bounce'], d: ['Al rebotar por primera vez, el Rebote se parte en dos', 'On its first bounce, the Bounce splits in two'], max: 1, need: () => pl.owned[3] },
     ];
     const upN = id => pl.up[id] || 0;
-    const DMG = () => (1 + 0.35 * upN('dmg')) * (S.demo ? 2.5 : 1), rateK = () => 0.82 ** upN('cad'), beamK = () => 1 + 0.5 * upN('rayo'), maxHp = () => 100 + 25 * upN('vida'), velK = () => 1 + 0.12 * upN('vel');
+    const DMG = () => (1 + 0.35 * upN('dmg')) * (1 + 0.08 * mN('dmg')) * (S.demo ? 2.5 : 1), rateK = () => 0.82 ** upN('cad'), beamK = () => 1 + 0.5 * upN('rayo'), maxHp = () => 100 + 25 * upN('vida') + 10 * mN('vida'), velK = () => 1 + 0.12 * upN('vel');
+    S.hp = maxHp();
     const pickEl = el('div', 'nc-pick'); pickEl.hidden = true; wrap.append(pickEl);
     let pickOpts = null, pickThen = null, pickSel = 1;
     function offerUps(then, title) {
       const rnd = J.mulberry((seed + S.level * 977 + (S.picks || 0) * 131) >>> 0);   // the same offers for the same seed (the daily one is fair)
       const pool = UPS.filter(u => upN(u.id) < u.max && (!u.need || u.need())), opts = [];
-      while (opts.length < 3 && pool.length) opts.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
+      while (opts.length < 3 + mN('pick') && pool.length) opts.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
       if (!opts.length) { then(); return; }
       S.state = 'pick'; firing = false; Object.keys(K).forEach(k => { K[k] = false; });
       pickOpts = opts; pickThen = then; pickSel = Math.min(1, opts.length - 1);
@@ -1739,6 +1785,8 @@ void main() {
       const me = { score: S.score, level: S.level, time, kills: S.kills, date: Date.now(), seed: seedCode, mode };
       N.runs.push(me); N.runs.sort((a, b) => b.score - a.score || a.time - b.time); const rank = N.runs.indexOf(me); N.runs = N.runs.slice(0, 8);
       if (mode === 'hoy') { const k = J.dayKey(); if (!N.day || N.day.k !== k) N.day = { k, best: 0, tries: 0 }; N.day.tries++; N.day.best = Math.max(N.day.best, S.score); }
+      const N2 = metaStore(), earned = Math.max(1, Math.floor(S.score / 900) + (S.level - 1) * 2); N2.frag += earned;
+      if (mode === 'semana') { const Wk = weekStore(); Wk.tries++; if (S.score > Wk.best) { Wk.best = S.score; Wk.lv = S.level; } }
       J.save();
       const box = el('div', 'nc-runs'), tb = el('table'), row = (cells, cls) => { const r = el('tr', cls || ''); cells.forEach(c => r.append(el('td', null, String(c)))); return r; };
       box.append(el('b', null, tr('Tus mejores partidas', 'Your best runs')));
@@ -1747,7 +1795,7 @@ void main() {
       N.runs.forEach((r, i) => tb.append(line(r, i)));
       if (rank >= N.runs.length) tb.append(line(me, rank));
       box.append(tb);
-      const link = `https://pudrus.xyz/juegos/#nucleo/${mode === 'hoy' ? 'dia' : 's' + seedCode.toLowerCase()}`;
+      const link = `https://pudrus.xyz/juegos/#nucleo/${mode === 'hoy' ? 'dia' : mode === 'semana' ? 'semana' : 's' + seedCode.toLowerCase()}`;
       const sd = el('p', 'nc-seed'); sd.append(el('span', null, (mode === 'hoy' ? tr('Semilla del día ', 'Daily seed ') : tr('Semilla ', 'Seed ')) + seedCode + (mode === 'hoy' && N.day ? tr(` · hoy: ${N.day.tries} intento${N.day.tries > 1 ? 's' : ''}, mejor ${N.day.best.toLocaleString(J.LOCALE)}`, ` · today: ${N.day.tries} tr${N.day.tries > 1 ? 'ies' : 'y'}, best ${N.day.best.toLocaleString(J.LOCALE)}`) : '')));
       const cp = el('button', 'jg-btn', tr('Copiar link de esta semilla', 'Copy this seed’s link'));
       cp.addEventListener('click', () => { if (navigator.clipboard) navigator.clipboard.writeText(link).then(() => { cp.textContent = tr('Link copiado ✓', 'Link copied ✓'); }, () => {}); });
@@ -1755,7 +1803,46 @@ void main() {
       const pts = S.score.toLocaleString(J.LOCALE);
       const share = mode === 'hoy' ? tr(`PUDRUS · Núcleo · semilla del día ${new Date().toLocaleDateString(J.LOCALE)}: nivel ${S.level} · ${pts} puntos ◆`, `PUDRUS · Core · daily seed ${new Date().toLocaleDateString(J.LOCALE)}: level ${S.level} · ${pts} points ◆`)
         : tr(`PUDRUS · Núcleo: nivel ${S.level} · ${pts} puntos · semilla ${seedCode} ◆`, `PUDRUS · Core: level ${S.level} · ${pts} points · seed ${seedCode} ◆`);
-      ctx.done({ score: S.score, text: tr(`Llegaste al nivel ${S.level}`, `You reached level ${S.level}`), detail: tr(`${S.kills} enemigos · ${S.level - 1} niveles completos · ${J.mmss(time)}`, `${S.kills} enemies · ${S.level - 1} levels cleared · ${J.mmss(time)}`), better: 'high', share: share + '\n' + link, extra: [box] });
+      ctx.done({ score: S.score, text: tr(`Llegaste al nivel ${S.level}`, `You reached level ${S.level}`), detail: tr(`${S.kills} enemigos · ${S.level - 1} niveles completos · ${J.mmss(time)}`, `${S.kills} enemies · ${S.level - 1} levels cleared · ${J.mmss(time)}`), better: 'high', share: share + '\n' + link, extra: mode === 'semana' ? [weekBox(), metaShop(earned), box] : [metaShop(earned), box] });
+    }
+
+    function metaShop(earned) {   // the workshop, under the result
+      const N = metaStore(), box = el('div', 'nc-runs nc-meta');
+      const paint = () => {
+        box.innerHTML = '';
+        box.append(el('b', null, tr(`◆ Taller · +${earned} fragmentos · tenés ${N.frag}`, `◆ Workshop · +${earned} shards · you have ${N.frag}`)));
+        box.append(el('p', 'nc-seed', tr('Mejoras que quedan para tus próximas partidas en «Partida» (la semilla del día y el desafío semanal son iguales para todos).', 'Upgrades that stay for your next runs in «Run» (the daily seed and the weekly challenge are the same for everyone).')));
+        META.forEach(m => {
+          const lv = N.meta[m.id] || 0, max = m.cost.length, row = el('div', 'nc-mrow');
+          row.append(el('i', null, m.ic), el('span', null, L2(m.n) + ' ' + '●'.repeat(lv) + '○'.repeat(max - lv)), el('small', null, L2(m.d)));
+          if (lv < max) { const c = m.cost[lv], b = el('button', 'jg-btn', '◆ ' + c); b.disabled = N.frag < c; b.addEventListener('click', () => { if (N.frag < c) return; N.frag -= c; N.meta[m.id] = lv + 1; J.save(); paint(); }); row.append(b); }
+          else row.append(el('em', null, tr('completo', 'maxed')));
+          box.append(row);
+        });
+      };
+      paint(); return box;
+    }
+    function weekBox() {   // this week's ranking: you and the friends whose links you opened
+      const N = metaStore(), Wk = weekStore(), box = el('div', 'nc-runs nc-week');
+      box.append(el('b', null, tr(`Desafío semanal · semana ${Wk.k.split('-')[1]}`, `Weekly challenge · week ${Wk.k.split('-')[1]}`)));
+      const name = el('input'); name.maxLength = 14; name.placeholder = tr('Tu nombre', 'Your name'); name.value = N.name || '';
+      name.addEventListener('input', () => { N.name = cleanName(name.value); J.save(); paintT(); });
+      const tb = el('table'), paintT = () => {
+        tb.innerHTML = '';
+        const rows = [{ n: N.name || tr('Vos', 'You'), s: Wk.best, l: Wk.lv, me: true }, ...Wk.rivals].sort((a, b) => b.s - a.s);
+        rows.forEach((r, i) => { const t = el('tr', r.me ? 'me' : ''); [i + 1, r.n, r.s.toLocaleString(J.LOCALE), tr('nivel ', 'level ') + r.l].forEach(c => t.append(el('td', null, String(c)))); tb.append(t); });
+      };
+      paintT();
+      const cp = el('button', 'jg-btn', tr('Copiar link para desafiar a tus amigos', 'Copy a link to challenge your friends'));
+      cp.addEventListener('click', () => {
+        const nm = encodeURIComponent((N.name || tr('Anónimo', 'Anonymous')).replace(/ /g, '_'));
+        const url = `https://pudrus.xyz/juegos/#nucleo/w${Wk.k}.${Wk.best.toString(36)}.${Wk.lv}.${nm}`;
+        const txt = tr(`Núcleo · desafío semanal: hice ${Wk.best.toLocaleString(J.LOCALE)} puntos (nivel ${Wk.lv}). ¿Me superás? ◆`, `Core · weekly challenge: I scored ${Wk.best.toLocaleString(J.LOCALE)} points (level ${Wk.lv}). Can you beat me? ◆`) + '\n' + url;
+        if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => { cp.textContent = tr('Link copiado ✓', 'Link copied ✓'); }, () => {});
+      });
+      const lab = el('label', 'nc-wname'); lab.append(el('span', null, tr('Nombre en el ranking: ', 'Name in the ranking: ')), name);
+      box.append(lab, tb, el('p', 'nc-seed', tr(`Tu mejor de la semana · ${Wk.tries} intento${Wk.tries > 1 ? 's' : ''}. Los amigos que abran tu link aparecen acá cuando vos abras el de ellos.`, `Your best this week · ${Wk.tries} tr${Wk.tries > 1 ? 'ies' : 'y'}. Friends who open your link show up here when you open theirs.`)), cp);
+      return box;
     }
 
     /* ── the strange ones: talk, the words come letter by letter, a gift at the end, and they dissolve ── */
@@ -2243,7 +2330,10 @@ void main() {
         pl.fov += ((pl.dashT > 0 ? FOV() + 0.18 : FOV()) - pl.fov) * Math.min(1, dt * 10);
         // shooting
         pl.fireCd -= dt;
-        if (firing && WEAPONS[pl.weapon].beam) beamTick(dt); else { S.beam = null; if (firing && pl.fireCd <= 0) fire(); }
+        let autoF = false;   // on a phone: the sight is pulled towards what you shoot at, and it can shoot by itself
+        if (touch && !DEMO && S.state === 'play' && (O.aimT || O.autoFire)) { const off = assist(O.aimT && (firing || O.autoFire) ? dt : 0, O.aimT || 1); autoF = O.autoFire && off < 0.07; }
+        const shoot = firing || autoF;
+        if (shoot && WEAPONS[pl.weapon].beam) beamTick(dt); else { S.beam = null; if (shoot && pl.fireCd <= 0) fire(); }
         pl.recoil = Math.max(0, pl.recoil - dt * 8); pl.hurtT = Math.max(0, pl.hurtT - dt); pl.swap = Math.max(0, pl.swap - dt * 4);
         // what you have seen (for the map): the rooms you walk into, and a few cells around you
         const ci = Math.floor(pl.x / CS), cj = Math.floor(pl.z / CS), here = M.rid[cj * M.W + ci];
@@ -2429,8 +2519,8 @@ void main() {
       const LP = new Float32Array(64), LC = new Float32Array(64), NL = Math.min(16, lights.length);
       for (let i = 0; i < NL; i++) { const l = lights[i]; LP.set([l[0], l[1], l[2], l[3]], i * 4); LC.set([l[4], l[5], l[6], 0], i * 4); }
       const RC = new Float32Array(64);
-      for (let k = 0; k < 15; k++) { const r = M.rooms[k]; if (!r) break; const c = PAL[r.hue]; RC.set([c[0], c[1], c[2], S.roomGlow[k]], k * 4); }
-      RC.set([0, 0.62, 0.95, 0.85], CORR * 4);
+      for (let k = 0; k < 15; k++) { const r = M.rooms[k]; if (!r) break; const c = ZPAL[zoneOf(S.level)][r.hue]; RC.set([c[0], c[1], c[2], S.roomGlow[k]], k * 4); }
+      RC.set([...ZCORR[zoneOf(S.level)], 0.85], CORR * 4);
       const RP = new Float32Array(64);
       for (let k = 0; k < 15; k++) { const r = M.rooms[k]; if (!r) break; RP.set([r.pf, r.pw, 0, 0], k * 4); }
       RP.set([M.corrPat[0], M.corrPat[1], 0, 0], CORR * 4);
@@ -2441,7 +2531,7 @@ void main() {
       let p = P.level; gl.useProgram(p.p);
       gl.uniformMatrix4fv(p.L.u_vp, false, vp); gl.uniform3fv(p.L.u_eye, eye); gl.uniform1f(p.L.u_time, S.t);
       gl.uniform4fv(p.L.u_lp, LP); gl.uniform4fv(p.L.u_lc, LC); gl.uniform1i(p.L.u_nl, NL); gl.uniform4fv(p.L.u_rc, RC); gl.uniform4fv(p.L.u_rp, RP);
-      gl.uniform1f(p.L.u_psy, S.psy * O.psyFx); gl.uniform1f(p.L.u_warp, Math.max(0, (S.level - 4) / 6) * 0.26 * Math.min(1, S.psy * 2) * O.psyFx);
+      gl.uniform1f(p.L.u_zone, FO ? 0 : zoneOf(S.level)); gl.uniform1f(p.L.u_psy, S.psy * O.psyFx); gl.uniform1f(p.L.u_warp, Math.max(0, (S.level - 4) / 6) * 0.26 * Math.min(1, S.psy * 2) * O.psyFx);
       const geo = FO ? foldGL : levelGL;
       gl.bindVertexArray(geo.vao); gl.drawArrays(gl.TRIANGLES, 0, geo.n);
       // things
@@ -2678,7 +2768,7 @@ void main() {
         if (i < 0 || j < 0 || i >= M.W || j >= M.H) continue; const k = j * M.W + i;
         if (!S.seen[k] || M.grid[k]) continue;
         const r = M.rid[k], glow = r >= 0 ? S.roomGlow[r] : 1;
-        g.fillStyle = r >= 0 ? `rgba(${PAL[M.rooms[r].hue].map(v => Math.round(v * 255)).join(',')},${0.12 + 0.3 * glow})` : 'rgba(0,160,240,0.28)';
+        g.fillStyle = r >= 0 ? `rgba(${ZPAL[zoneOf(S.level)][M.rooms[r].hue].map(v => Math.round(v * 255)).join(',')},${0.12 + 0.3 * glow})` : 'rgba(0,160,240,0.28)';
         g.fillRect(Wm / 2 + (i - cx) * s, Wm / 2 + (j - cz) * s, s, s);
       }
       const dot = (x, z, col, r) => { const px = Wm / 2 + (x / CS - cx) * s, pz = Wm / 2 + (z / CS - cz) * s; g.fillStyle = col; g.beginPath(); g.arc(px, pz, r, 0, Math.PI * 2); g.fill(); return [px, pz]; };
@@ -2745,7 +2835,7 @@ void main() {
       document.removeEventListener('pointerlockchange', onLock); document.removeEventListener('visibilitychange', onVis);
       if (locked()) document.exitPointerLock();
       if (document.fullscreenElement === wrap) document.exitFullscreen().catch(() => {});
-      if (A) { try { A.close(); } catch (e) { /* ignore */ } A = null; }
+      if (A) { try { A.close().catch(() => {}); } catch (e) { /* ignore */ } A = null; }
       const lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
       stage.classList.remove('nc-stage');
     };

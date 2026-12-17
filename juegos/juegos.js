@@ -920,7 +920,7 @@
     set('#streak', 'Days in a row playing', 'title');
     set('#duelBtn', 'Play against your friends: each on their own phone, or passing one around', 'title');
     set('#duelBtn b', 'Duel'); set('#duelBtn small', 'with friends');
-    set('#nucleoBtn', 'Core: a first-person action game in a neon structure that changes every time', 'title'); set('#nucleoBtn .nh-title', 'Core'); set('#nucleoBtn .nh-tag', 'Action · 3D · new: online'); set('#nucleoBtn .nh-desc', 'Shooting and neon, solo or online.'); set('#nucleoBtn .nh-go', 'Play →');
+    set('#nucleoBtn', 'Core: a first-person action game in a neon structure that changes every time', 'title'); set('#nucleoBtn .nh-title', 'Core'); set('#nucleoBtn .nh-tag', 'Action · 3D · new: zones, workshop, weekly challenge'); set('#nucleoBtn .nh-desc', 'Shooting and neon, solo or online.'); set('#nucleoBtn .nh-go', 'Play →');
     set('#back', 'Back to the games (Esc)', 'title'); set('#helpBtn', 'How to play', 'title');
     set('#rTag', '◈ Result'); set('#rAgain', 'Again'); set('#rShare', 'Copy result'); set('#rHub', 'Back');
     set('#dBack', 'Leave the duel', 'title'); set('#duel .jg-title b', '⚔ Duel'); set('#dSub', '2 to 6 players');
